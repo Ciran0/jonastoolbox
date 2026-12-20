@@ -1,0 +1,16 @@
+# Build output
+/target/
+/docs/book/
+/site/
+/e2e/node_modules/
+/e2e/test-results/
+
+# Local data and secrets: never commit (students' personal data)
+/data/
+*.sqlite
+*.sqlite-*
+*.db
+.env
+.env.*
+!.env.example
+exports/

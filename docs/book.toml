@@ -1,0 +1,8 @@
+[book]
+title = "JonasToolbox"
+authors = ["Jonas Gendebien"]
+language = "en"
+src = "src"
+
+[output.html]
+git-repository-url = "https://github.com/Ciran0/jonastoolbox"
