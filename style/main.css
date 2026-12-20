@@ -1,0 +1,120 @@
+/* JonasToolbox stylesheet.
+ * One file, plain CSS with custom properties. Class names are shared with the
+ * components in jt-tool-api::ui and the shell; tools may add their own classes
+ * prefixed with `tool-<id>`. No external fonts or assets (privacy). */
+
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --text: #1d2430;
+  --muted: #5d6778;
+  --border: #dde1e7;
+  --primary: #2f5d8a;
+  --primary-hover: #244a6f;
+  --danger: #b3261e;
+  --warning-bg: #fff4d6;
+  --error-bg: #fde8e7;
+  --info-bg: #e6f0fa;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(20, 30, 50, 0.08);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--font); }
+a { color: var(--primary); }
+h1 { font-size: 1.6rem; margin: 0.2rem 0 1rem; }
+code { font-family: var(--mono); background: #eef1f5; padding: 0.05rem 0.35rem; border-radius: 4px; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+
+/* Layout */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  padding: 0.6rem 1.5rem; background: var(--surface); border-bottom: 1px solid var(--border); }
+.brand { font-weight: 700; font-size: 1.15rem; text-decoration: none; color: var(--primary); }
+.topnav { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.topnav a { text-decoration: none; }
+.who { color: var(--muted) !important; }
+.lang-switch { display: inline-flex; gap: 0.2rem; border-left: 1px solid var(--border); padding-left: 0.8rem; }
+.lang-switch .current { font-weight: 700; text-decoration: underline; }
+.main { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+.narrow { max-width: 420px; margin: 2rem auto; }
+.env-banner { text-align: center; font-size: 0.9rem; font-weight: 600; padding: 0.3rem; color: #fff; }
+.env-local { background: #6b7280; }
+.env-dev { background: #7c3aed; }
+.env-staging { background: #c2410c; }
+
+/* Cards and boxes */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 1.2rem 1.4rem; margin: 0 0 1.2rem; }
+.card-title { font-size: 1.15rem; margin: 0 0 0.8rem; }
+details.card > summary { cursor: pointer; font-weight: 600; }
+.error-box { background: var(--error-bg); color: var(--danger); padding: 0.6rem 0.9rem; border-radius: 8px; }
+.info-box { background: var(--info-bg); padding: 0.6rem 0.9rem; border-radius: 8px; }
+.warning { background: var(--warning-bg); padding: 0.5rem 0.8rem; border-radius: 8px; }
+.badge { font-size: 0.75rem; background: #e5e7eb; color: var(--muted); padding: 0.1rem 0.5rem; border-radius: 999px; vertical-align: middle; }
+
+/* Forms */
+.form { display: flex; flex-direction: column; gap: 0.9rem; }
+.form.inline { flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
+.form label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 500; }
+input[type=text], input[type=password], input:not([type]), textarea {
+  font: inherit; padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+input:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 3px solid #9cc3ea; outline-offset: 1px; }
+textarea { font-family: var(--font); resize: vertical; }
+.button { font: inherit; font-weight: 600; background: var(--primary); color: #fff; border: 0; border-radius: 8px;
+  padding: 0.55rem 1.1rem; cursor: pointer; text-decoration: none; display: inline-block; }
+.button:hover { background: var(--primary-hover); }
+.button:disabled { opacity: 0.6; cursor: wait; }
+.button.secondary { background: #e5e7eb; color: var(--text); }
+.link-button { font: inherit; background: none; border: 0; color: var(--primary); cursor: pointer; padding: 0; text-decoration: underline; }
+.link-button.danger { color: var(--danger); }
+
+/* Student home */
+.tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+.tile { display: flex; flex-direction: column; gap: 0.3rem; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1.2rem; text-decoration: none; color: var(--text); box-shadow: var(--shadow);
+  transition: transform 0.1s, box-shadow 0.1s; }
+.tile:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(20, 30, 50, 0.12); }
+.tile-icon { font-size: 2rem; }
+.tile-name { font-weight: 700; }
+.tile-desc { color: var(--muted); font-size: 0.9rem; }
+
+/* Teacher */
+.class-list { list-style: none; padding: 0; margin: 0 0 1.5rem; }
+.class-list li { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem 1rem; margin-bottom: 0.5rem; }
+.class-list li.archived { opacity: 0.65; }
+.class-list a { font-weight: 600; }
+.tool-access { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.table th, .table td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.table th { color: var(--muted); font-weight: 600; }
+.table tr.inactive td { color: var(--muted); }
+.table .actions { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; }
+.progress { height: 6px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin-top: 0.3rem; max-width: 140px; }
+.progress-fill { height: 100%; background: var(--primary); }
+
+/* Login cards */
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.8rem; margin-top: 1rem; }
+.login-card { border: 2px dashed var(--border); border-radius: 8px; padding: 0.8rem 1rem; break-inside: avoid; }
+.login-card p { margin: 0.2rem 0; }
+.login-card-site { color: var(--muted); font-size: 0.85rem; }
+.login-card-name { font-weight: 700; font-size: 1.1rem; }
+
+/* Example tool */
+.quiz-form { display: flex; flex-direction: column; align-items: flex-start; gap: 0.8rem; }
+.quiz-question { font-size: 2rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
+.quiz-question input { width: 6rem; font-size: 1.6rem; }
+.quiz-progress { color: var(--muted); margin: 0; }
+.quiz-result { font-size: 1.6rem; font-weight: 700; }
+
+/* Printing: only the login cards */
+@media print {
+  body { background: #fff; }
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; inset: 0; border: 0; box-shadow: none; }
+  .no-print { display: none; }
+  .cards-grid { grid-template-columns: repeat(2, 1fr); }
+}

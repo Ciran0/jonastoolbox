@@ -1,0 +1,104 @@
+//! Tool access per class and activity records.
+
+use crate::classes::managed_class;
+use crate::error::{ServiceError, ServiceResult};
+use crate::state::AppState;
+use jt_core::permissions::can_use_tool;
+use jt_core::{ActivityRecord, ClassId, NewActivity, Role, ToolId, User};
+use jt_db::{activity, audit, tools, users};
+
+/// Tool ids the user may open. For a teacher this is `None`, meaning "every tool".
+pub async fn enabled_tools(state: &AppState, user: &User) -> ServiceResult<Option<Vec<ToolId>>> {
+    match user.role {
+        Role::Teacher if user.is_active => Ok(None),
+        _ if !user.is_active => Ok(Some(Vec::new())),
+        _ => Ok(Some(tools::enabled_for_student(&state.db, user.id).await?)),
+    }
+}
+
+/// Fails with [`ServiceError::Forbidden`] unless `user` may use `tool`.
+pub async fn require_tool_access(
+    state: &AppState,
+    user: &User,
+    tool: &ToolId,
+) -> ServiceResult<()> {
+    let enabled = match enabled_tools(state, user).await? {
+        None => return Ok(()),
+        Some(list) => list,
+    };
+    if can_use_tool(user, &enabled, tool) {
+        Ok(())
+    } else {
+        Err(ServiceError::Forbidden)
+    }
+}
+
+/// Tools enabled for a class the teacher manages.
+pub async fn class_tools(
+    state: &AppState,
+    teacher: &User,
+    class: ClassId,
+) -> ServiceResult<Vec<ToolId>> {
+    managed_class(state, teacher, class).await?;
+    Ok(tools::enabled_for_class(&state.db, class).await?)
+}
+
+/// Enables or disables a tool for a class the teacher manages.
+///
+/// The caller (the app) is responsible for checking that `tool` exists in the registry.
+pub async fn set_class_tool(
+    state: &AppState,
+    teacher: &User,
+    class: ClassId,
+    tool: &ToolId,
+    enabled: bool,
+    now: i64,
+) -> ServiceResult<()> {
+    managed_class(state, teacher, class).await?;
+    tools::set_enabled(&state.db, class, tool, enabled).await?;
+    audit::record(
+        &state.db,
+        Some(teacher.id),
+        "tool_access.changed",
+        &serde_json::json!({ "class": class.0, "tool": tool.as_str(), "enabled": enabled }),
+        now,
+    )
+    .await?;
+    Ok(())
+}
+
+/// Saves an activity record for `user` in `tool`, after checking access.
+pub async fn record_activity(
+    state: &AppState,
+    user: &User,
+    tool: &ToolId,
+    activity: &NewActivity,
+    now: i64,
+) -> ServiceResult<i64> {
+    require_tool_access(state, user, tool).await?;
+    Ok(activity::insert(&state.db, user.id, tool, activity, now).await?)
+}
+
+/// The user's own records in a tool (for "my progress" views).
+pub async fn my_records(
+    state: &AppState,
+    user: &User,
+    tool: &ToolId,
+) -> ServiceResult<Vec<ActivityRecord>> {
+    require_tool_access(state, user, tool).await?;
+    Ok(activity::for_users(&state.db, &[user.id], tool).await?)
+}
+
+/// Students of a class and all their records in `tool`, for the teacher's statistics.
+pub async fn class_records(
+    state: &AppState,
+    teacher: &User,
+    class: ClassId,
+    tool: &ToolId,
+) -> ServiceResult<(Vec<User>, Vec<ActivityRecord>)> {
+    managed_class(state, teacher, class).await?;
+    let students = users::students_of_class(&state.db, class).await?;
+    let ids: Vec<_> = students.iter().map(|s| s.id).collect();
+    let records = activity::for_users(&state.db, &ids, tool).await?;
+    Ok((students, records))
+}

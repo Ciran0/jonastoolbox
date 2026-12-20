@@ -1,0 +1,26 @@
+[package]
+name = "jt-services"
+description = "Server-side use cases of JonasToolbox (authentication, classes, students, tool access), independent of the web framework."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+jt-core = { workspace = true }
+jt-db = { workspace = true }
+argon2 = { workspace = true, features = ["std"] }
+sha2 = { workspace = true }
+base64 = { workspace = true }
+rand = { workspace = true, features = ["std", "std_rng", "getrandom"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+time = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+
+[lints]
+workspace = true
