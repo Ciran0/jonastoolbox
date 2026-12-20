@@ -71,11 +71,21 @@ pub struct ProgressRow {
     pub cells: Vec<ProgressSummary>,
 }
 
+/// A column of the progress grid.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct GridTool {
+    pub id: String,
+    pub icon: String,
+    pub name: String,
+    /// The tool has a detailed statistics page (`/teacher/classes/<id>/t/<tool>`).
+    pub has_view: bool,
+}
+
 /// Progress of a class in its enabled tools.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProgressGrid {
-    /// Column headers: `(icon, name)` of each enabled tool.
-    pub tools: Vec<(String, String)>,
+    /// Column headers: one per enabled tool.
+    pub tools: Vec<GridTool>,
     pub rows: Vec<ProgressRow>,
 }
 
@@ -451,11 +461,11 @@ pub async fn class_progress(class: ClassId, lang: Lang) -> Result<ProgressGrid, 
     Ok(ProgressGrid {
         tools: tools
             .iter()
-            .map(|t| {
-                (
-                    t.manifest().icon.to_string(),
-                    t.manifest().name.get(lang).to_string(),
-                )
+            .map(|t| GridTool {
+                id: t.manifest().id.to_string(),
+                icon: t.manifest().icon.to_string(),
+                name: t.manifest().name.get(lang).to_string(),
+                has_view: t.has_teacher_view(),
             })
             .collect(),
         rows,

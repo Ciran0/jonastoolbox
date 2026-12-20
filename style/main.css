@@ -118,3 +118,55 @@ textarea { font-family: var(--font); resize: vertical; }
   .no-print { display: none; }
   .cards-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ---------------------------------------------------------------------------------------
+   Dactylo (tools/typing)
+   --------------------------------------------------------------------------------------- */
+.typing-summary { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; justify-content: space-between; }
+.typing-summary > div:first-child { min-width: 14rem; }
+.lesson-unit h2 { font-size: 1.05rem; margin: 1.4rem 0 0.5rem; }
+.lesson-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.6rem; }
+.lesson-card { font: inherit; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.8rem; cursor: pointer; }
+.lesson-card:hover:not(:disabled) { border-color: var(--primary); }
+.lesson-card.current { border: 2px solid var(--primary); }
+.lesson-card.locked { opacity: 0.55; cursor: not-allowed; }
+.lesson-stars, .stars, .result-stars { color: #d49b00; letter-spacing: 0.1em; white-space: nowrap; }
+.result-stars { font-size: 2.6rem; }
+
+.typing-text { font: 1.6rem/2.4 var(--mono); white-space: pre-wrap; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1rem 1.4rem; margin: 0.6rem 0; user-select: none; }
+.tx-done { color: #2e7d32; }
+.tx-todo { color: var(--text); }
+.tx-cur { background: #ffe9a8; border-bottom: 3px solid var(--primary); }
+.tx-wrong { background: #f9c7c4; border-bottom-color: var(--danger); animation: tx-shake 0.15s; }
+@keyframes tx-shake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+.typing-live { display: flex; flex-wrap: wrap; gap: 0.4rem 2rem; color: var(--muted); margin-bottom: 0.8rem; }
+.finger-hint { font-weight: 600; color: var(--text); }
+.typing-result { text-align: center; }
+.typing-result .actions { display: flex; gap: 0.8rem; justify-content: center; }
+
+.keyboard { display: flex; flex-direction: column; gap: 4px; max-width: 54rem; margin: 0.5rem auto 1rem;
+  padding: 8px; background: #d9dde3; border-radius: 10px; }
+.kb-row { display: flex; gap: 4px; }
+.kb-key { flex: 1 1 0; min-width: 0; height: 2.6rem; position: relative; border-radius: 6px; border: 1px solid #b9bfc8;
+  display: flex; align-items: center; justify-content: center; font: 0.95rem var(--font); color: #2b3340; box-shadow: 0 2px 0 #b9bfc8; }
+.kb-corner { position: absolute; top: 2px; left: 5px; font-size: 0.7rem; color: var(--muted); }
+.kb-f-pinky { background: #f3e5f5; }
+.kb-f-ring { background: #e3f2fd; }
+.kb-f-middle { background: #e8f5e9; }
+.kb-f-index { background: #fff8e1; }
+.kb-f-thumb { background: #f5f5f5; }
+.kb-bump .kb-main { text-decoration: underline; text-underline-offset: 4px; }
+.kb-next { background: var(--primary) !important; color: #fff; border-color: var(--primary-hover); transform: translateY(1px); }
+.kb-next .kb-corner { color: #dbe7f3; }
+
+.typing-stats tr.clickable { cursor: pointer; }
+.typing-stats tr.clickable:hover, .typing-stats tr.selected { background: var(--info-bg); }
+.typing-stats tr.inactive td { color: var(--muted); }
+.typing-stats .progress { margin-top: 0.2rem; }
+.typing-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 1.5rem; align-items: start; }
+.typing-detail .unit-row th { background: #f0f2f5; text-align: left; }
+.missed-list { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; list-style: none; padding: 0; }
+kbd { font-family: var(--mono); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 0.4rem; background: #fff; }
+@media (max-width: 900px) { .typing-detail { grid-template-columns: 1fr; } }

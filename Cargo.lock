@@ -1344,6 +1344,7 @@ dependencies = [
  "jt-example",
  "jt-services",
  "jt-tool-api",
+ "jt-typing",
  "leptos",
  "leptos_axum",
  "leptos_meta",
@@ -1463,7 +1464,29 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "time",
  "tracing",
+]
+
+[[package]]
+name = "jt-typing"
+version = "0.1.0"
+dependencies = [
+ "jt-core",
+ "jt-tool-api",
+ "jt-typing-engine",
+ "leptos",
+ "serde",
+ "serde_json",
+ "tracing",
+]
+
+[[package]]
+name = "jt-typing-engine"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "serde",
 ]
 
 [[package]]

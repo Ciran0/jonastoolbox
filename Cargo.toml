@@ -40,6 +40,8 @@ jt-app = { path = "crates/jt-app" }
 # Tools (one engine + one UI crate per tool)
 jt-example-engine = { path = "tools/example/engine" }
 jt-example = { path = "tools/example/ui" }
+jt-typing-engine = { path = "tools/typing/engine" }
+jt-typing = { path = "tools/typing/ui" }
 
 # Web
 leptos = { version = "0.8" }
