@@ -14,16 +14,16 @@ stable release at that time) and let Dependabot propose updates.
 | HTTP server | **Axum** (Tokio, Tower) | Leptos' first-class integration; huge ecosystem of Tower middleware | Actix Web |
 | Build tool | **cargo-leptos** | Builds server + WASM + CSS together, hot reload in dev | Trunk (client-only) |
 | Database | **SQLite** (WAL mode) | One file, zero administration, more than fast enough for a few hundred students, trivial backups | PostgreSQL (more to operate; easy to move to later, see [ADR 0002](adr/0002-sqlite.md)) |
-| DB access | **SQLx** | Compile-time checked SQL, async, embedded migrations | SeaORM, Diesel |
-| Sessions | **tower-sessions** + SQLx store | Server-side sessions, revocable, HttpOnly cookie | JWT (harder to revoke, no benefit here) |
+| DB access | **SQLx** (runtime queries + `FromRow`) | Async, plain SQL, embedded migrations. Queries are checked by integration tests against a real SQLite database instead of the compile-time macros, which would need a database or committed query metadata at every build | SeaORM, Diesel |
+| Sessions | Own `sessions` table (~100 lines in `jt-db`/`jt-server`) | Random token in an HttpOnly cookie, only its SHA-256 hash stored; easy to revoke all sessions of one user (password reset) | tower-sessions (no per-user revocation), JWT (hard to revoke) |
 | Password hashing | **argon2** (Argon2id) | Current OWASP recommendation | bcrypt |
-| Rate limiting | **tower_governor** | Throttle login attempts | — |
+| Rate limiting | Small login throttle in `jt-core` (failures per username and per IP in a time window) | Only the login needs it; pure logic, unit-tested | tower_governor (route-level, awkward for one server function) |
 | Serialization | **serde** / serde_json, **toml** for content files | Standard | — |
 | Errors | **thiserror** (libs), one `AppError` at the boundary | Typed, explicit | anyhow everywhere (loses structure) |
 | Logging | **tracing** + tracing-subscriber | Structured, async-aware | log |
-| i18n | **leptos_i18n** | Compile-time checked translation keys | fluent-rs |
+| i18n | Typed translation structs in Rust (`jt-app/src/i18n`) | One struct field per message; the French and English values are `const`s, so a missing translation is a compile error. No macros, no runtime files. French default, English via a switch stored in a cookie | leptos_i18n (more machinery than needed for two languages), fluent-rs |
 | Time | **time** crate | Well-maintained, serde support | chrono |
-| Documents (credential sheets, reports) | **Typst** as a library | Pure Rust, already used in other projects; produces PDF login cards for students | printpdf |
+| Login cards | Print-optimized HTML page (`@media print`) | No extra dependency; the browser prints or saves as PDF | Typst as a library (heavier; possible later for richer reports) |
 | Charts (teacher stats) | Hand-written SVG components | No JS dependency, small | charming / plotters (evaluate later) |
 
 ## Quality and tooling

@@ -11,7 +11,7 @@ active at the same time, writing small records. Operations must stay minimal.
 ## Decision
 
 Use **SQLite** in WAL mode, one database file on the server's disk, accessed through **SQLx**
-with compile-time checked queries and embedded migrations.
+with embedded migrations; every query is exercised by integration tests.
 
 ## Consequences
 

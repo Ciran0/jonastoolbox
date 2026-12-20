@@ -151,7 +151,8 @@ and the progress overview grid. Details and a step-by-step guide: [Adding a tool
 
 Access is checked **on the server, on every request**, never only by hiding buttons.
 
-1. **Session middleware** (`tower-sessions`, stored in SQLite) loads the signed-in user.
+1. **Session lookup**: the session cookie holds a random token; its hash is looked up in the
+   `sessions` table to find the signed-in user.
 2. **Role guard**: every teacher-only server function starts with `require_teacher()?`.
 3. **Tool guard**: every tool server function starts with `require_tool_access(TOOL_ID)?`,
    which allows a teacher, or a student who belongs to at least one class where the tool is
@@ -188,8 +189,9 @@ with their own charts.
   only if performance requires it.
 - Route-level code splitting (Leptos lazy routes) keeps the first page light: a student who
   only types does not download the GDScript interpreter.
-- UI text goes through an i18n layer (`leptos_i18n`) from day one, with French as the default
-  language, so translations never require hunting through components.
+- UI text goes through typed translation structs (`jt-app/src/i18n`) from day one: French by
+  default, English through a switch in the header (stored in a cookie). A missing translation
+  is a compile error. Tools define their own translation structs the same way.
 
 ## Configuration
 

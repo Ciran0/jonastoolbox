@@ -47,7 +47,8 @@ activity_records                             -- append-only progress events, all
   created_at       TEXT NOT NULL
   INDEX (user_id, tool_id, created_at)
 
-tower_sessions                               -- managed by tower-sessions
+sessions                                     -- token_hash (SHA-256) PK, user_id FK, created_at,
+                                             -- expires_at; deleted on logout / password reset
 audit_log                                    -- teacher actions: account created, password reset,
                                              -- tool access changed, data exported/deleted
 ```

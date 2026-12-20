@@ -1,8 +1,8 @@
 # Accounts, security and privacy
 
-Students are minors. Their data is protected by the GDPR, and the school (as data controller)
-may have its own rules. **Before real students use the app, check with the school's data
-protection officer** and describe what is stored using the "What is stored" section below.
+Students are minors. Their data is protected by the GDPR. The school has agreed to the app as
+a personal teacher tool used in Jonas' own classes; the "What is stored" section below is the
+description to give if anyone asks what the app keeps.
 
 ## Accounts
 
@@ -10,7 +10,7 @@ protection officer** and describe what is stored using the "What is stored" sect
   (`jt-server create-teacher`). Student accounts are created by the teacher, one by one or by
   pasting a list of names into a class.
 - **No email addresses for students.** Login is a username + password. The teacher prints
-  login cards (PDF generated with Typst) to hand out in class.
+  login cards (a print-optimized page) to hand out in class.
 - Generated first passwords are easy to type (e.g. three short words). Students must change
   them at first login (`must_change_pw`). The teacher can reset a password at any time; a reset
   also ends that student's active sessions.

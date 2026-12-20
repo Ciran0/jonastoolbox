@@ -17,10 +17,18 @@ GitHub repository: `github.com/Ciran0/jonastoolbox`. All jobs run on Linux runne
 ## Pipelines
 
 ```text
- pull request ──► ci.yml ───────────────► checks must pass to merge
- merge to main ─► ci.yml + deploy-staging ► staging.<domain>
- tag v1.2.3 ───► release.yml ───────────► production <domain> + GitHub release + changelog
+ pull request ──► ci.yml ─────────────────► checks must pass to merge
+ manual run ───► deploy-dev.yml ──────────► dev.jonastoolbox.be (any branch)
+ merge to main ─► ci.yml + deploy-staging ─► staging.jonastoolbox.be
+ tag v1.2.3 ───► release.yml ─────────────► jonastoolbox.be + GitHub release + changelog
+ push to main ─► docs.yml ────────────────► ciran0.github.io/jonastoolbox (book + rustdoc)
 ```
+
+### `deploy-dev.yml` (manual, any branch)
+
+*Actions → deploy-dev → Run workflow → pick a branch.* Builds the image for that branch, tags it
+`dev-<sha>` and deploys it to `dev.jonastoolbox.be`. Use it to try a feature on a real server
+(e.g. on a classroom PC) before merging.
 
 ### `ci.yml` (pull requests, pushes to `main`, manual)
 
@@ -62,8 +70,7 @@ freely during the week, try it on staging, tag when it is ready (e.g. outside cl
 ### Housekeeping
 
 - **Dependabot** for Cargo, GitHub Actions and Docker base images (weekly, grouped).
-- `docs.yml` publishes the book and rustdoc to GitHub Pages *if the repository is public*
-  (Pages on private repositories requires a paid GitHub plan).
+- `docs.yml` publishes the book and rustdoc to GitHub Pages (the repository is public).
 
 ## Secrets (GitHub → Settings → Secrets)
 
@@ -77,6 +84,12 @@ Application secrets (`SESSION_SECRET`, backup credentials) stay on the server on
 
 ## Cost
 
-A public repository gets unlimited free Actions minutes. A private repository on the free plan
-gets 2,000 Linux minutes per month; with caching, one CI run should take roughly 8-15 minutes,
-which is comfortable for batched pushes.
+The repository is public, so GitHub Actions minutes on standard runners are free. Pushes are
+still batched to keep feedback readable.
+
+## Public repository hygiene
+
+- Never commit `.env` files, databases, exports, or anything about real students
+  (`.gitignore` blocks the usual suspects).
+- Secrets only in GitHub Actions secrets and on the server.
+- Workflows triggered by pull requests from forks get no secrets and never deploy.
