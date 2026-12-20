@@ -8,13 +8,13 @@ Adding a tool should take minutes of plumbing and leave all the time for the too
 cargo xtask new-tool flashcards
 ```
 
-This creates, from a template:
+This copies the working `example` tool (a mental-arithmetic quiz) and renames it:
 
 ```text
 tools/flashcards/
 ├── engine/            # crate jt-flashcards-engine
 │   ├── Cargo.toml
-│   └── src/lib.rs     # documented skeleton + an example test
+│   └── src/lib.rs     # pure logic + tests (quiz generator, scoring)
 └── ui/                # crate jt-flashcards
     ├── Cargo.toml     # features: ssr, hydrate (forwarded to Leptos)
     └── src/
@@ -22,13 +22,14 @@ tools/flashcards/
         ├── pages.rs   # Leptos components
         ├── api.rs     # #[server] functions (guarded with require_tool_access)
         └── records.rs # typed activity payloads
-content/flashcards/    # data files, if the tool has content
 docs/src/tools/flashcards.md
 ```
 
-and adds both crates to the workspace members, the tool to the registry in
-`crates/jt-app/src/tools/registry.rs`, and the page to `docs/src/SUMMARY.md`.
-(Until the xtask exists, copy `tools/typing` and follow the same steps by hand.)
+It then edits the files at their `@new-tool-…` markers: workspace dependencies in
+`Cargo.toml` (the crates are members through the `tools/*/engine` and `tools/*/ui` globs),
+the dependency and `ssr`/`hydrate` feature forwarding in `crates/jt-app/Cargo.toml`, the
+registry in `crates/jt-app/src/tools/registry.rs`, and `docs/src/SUMMARY.md`. The result
+builds and runs immediately: replace the quiz with the real tool.
 
 ## 2. Write the engine
 
@@ -43,17 +44,24 @@ generation of exercises, validation of answers. It must not depend on Leptos, SQ
 - Server functions in `api.rs`. **Each one starts with the guard**:
 
   ```rust
-  #[server]
-  pub async fn save_result(result: CardResult) -> Result<(), ServerFnError> {
-      let ctx = jt_tool_api::require_tool_access(TOOL_ID).await?; // 403 if not allowed
-      result.validate()?;                                            // never trust the client
-      ctx.record(Kind::SessionFinished, &result.into_record()).await?;
-      Ok(())
+  #[server(input = Json)]
+  pub async fn save_result(result: CardResult) -> Result<u32, AppError> {
+      jt_tool_api::server::require_tool_access(crate::TOOL_ID).await?; // refused if not allowed
+      let score = engine::check(&result)?;            // recompute: never trust the browser
+      jt_tool_api::server::record_activity(crate::TOOL_ID, NewActivity { /* … */ }).await?;
+      Ok(score)
   }
   ```
 
-- Per-class options: declare a settings struct with defaults; the teacher's tool-access page
-  renders a form for it automatically.
+  See `tools/example/ui/src/api.rs` for the complete version.
+- **Follow the resource rule** ([Architecture › The resource rule](architecture.md#the-resource-rule-hydration)):
+  create `Resource`s at the top of the page component, never inside `Suspense` children or
+  closures; prefer `Action`s for things the student starts (a new exercise, a submission).
+- Randomness that the server must reproduce (to re-check answers) must give the same result
+  in the browser (32-bit WASM) and on the server: use a fixed algorithm such as the
+  engine's `SplitMix64`, not `rand::SmallRng`, whose output differs between platforms.
+- Per-class options (planned): a settings struct with defaults, stored in
+  `class_tools.settings`.
 
 ## 4. Progress
 
@@ -72,7 +80,7 @@ Most tools only need activity records. If the tool needs its own tables:
 ## 6. Done checklist
 
 - [ ] Engine has unit tests (and property tests where there are invariants).
-- [ ] Every server function calls `require_tool_access` (a CI test enumerates them).
+- [ ] Every server function calls `require_tool_access` first.
 - [ ] Public items have doc comments; the tool's book page describes scope and statistics.
 - [ ] Strings go through i18n.
 - [ ] `cargo xtask ci` passes locally.

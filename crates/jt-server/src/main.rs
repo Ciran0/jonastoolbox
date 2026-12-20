@@ -4,6 +4,7 @@
 //! jt-server                    # serve (default)
 //! jt-server create-teacher --username jonas --name "Jonas G."
 //! jt-server seed-demo          # demo teacher, class and students (not in production)
+//! jt-server backup /backups/jonastoolbox.sqlite   # consistent copy of the database
 //! ```
 
 use clap::{Parser, Subcommand};
@@ -37,6 +38,11 @@ enum Command {
     },
     /// Create demo data: teacher `prof`, a class and ten students. Refused in production.
     SeedDemo,
+    /// Write a consistent copy of the database to a file (safe while the server runs).
+    Backup {
+        /// Destination file; replaced if it exists.
+        path: std::path::PathBuf,
+    },
 }
 
 #[tokio::main]
@@ -88,6 +94,11 @@ async fn run(command: Command, config: Config) -> Result<(), Box<dyn std::error:
                     "Password: {password}\n(Store it in your password manager; it is not shown again.)"
                 );
             }
+            Ok(())
+        }
+        Command::Backup { path } => {
+            state.db.backup_to(&path).await?;
+            println!("Backup written to {}", path.display());
             Ok(())
         }
         Command::SeedDemo => {

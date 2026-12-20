@@ -49,7 +49,11 @@ search engines; they never contain real student data.
 ├── data/prod/           # prod.sqlite (+ WAL files), mounted into app-prod only
 ├── data/staging/
 ├── data/dev/
-└── backup.sh            # called by cron (production only)
+├── backups/             # latest consistent copy of prod (uploaded by rustic)
+├── tags.env             # image tag running in each environment (written by deploy.sh)
+├── deploy.sh            # deploy <env> <tag>: pull, restart, health check, rollback
+├── ssh-deploy.sh        # forced command of the CI deploy key
+└── backup.sh            # nightly cron + before each production deploy
 ```
 
 `deploy/` in the repository holds the versioned templates of these files.
@@ -69,10 +73,11 @@ The step-by-step runbook with exact commands is [`deploy/RUNBOOK.md`](https://gi
 
 ## Backups
 
-- **Nightly**: `sqlite3 prod.sqlite ".backup /tmp/snapshot.sqlite"` (consistent copy while the
-  app runs), then `rustic backup` to off-site EU storage, encrypted with a password kept outside
-  the server (password manager). Retention: 30 daily, 12 monthly.
-- **Before every production deploy**: an extra snapshot (done by `release.yml`).
+- **Nightly**: `jt-server backup /backups/jonastoolbox.sqlite` inside the production container
+  (SQLite `VACUUM INTO`: a consistent copy while the app runs), then `rustic backup` to
+  off-site EU storage, encrypted with a password kept outside the server (password manager).
+  Retention: 30 daily, 12 monthly. Script: `deploy/backup.sh`.
+- **Before every production deploy**: an extra snapshot (`deploy.sh` calls `backup.sh`).
 - **Restore test** every term: restore the latest backup into staging and check it starts.
   A backup that has never been restored is not a backup.
 

@@ -106,6 +106,21 @@ impl Db {
         Ok(())
     }
 
+    /// Writes a consistent copy of the database to `path` (SQLite `VACUUM INTO`), safe to
+    /// run while the app is serving requests. Used by the nightly backup.
+    pub async fn backup_to(&self, path: &std::path::Path) -> DbResult<()> {
+        let target = path.to_string_lossy().to_string();
+        if path.exists() {
+            std::fs::remove_file(path)
+                .map_err(|e| DbError::Corrupt(format!("cannot replace {target}: {e}")))?;
+        }
+        sqlx::query("VACUUM INTO ?")
+            .bind(target)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
     /// The underlying pool, for repository modules.
     pub(crate) fn pool(&self) -> &SqlitePool {
         &self.pool
@@ -161,9 +176,25 @@ mod tests {
         std::fs::create_dir_all(&dir).expect("temp dir");
         let url = format!("sqlite://{}", dir.join("test.sqlite").display());
         Db::connect(&url).await.expect("create");
-        Db::connect(&url)
+        let db = Db::connect(&url)
             .await
             .expect("reopen (migrations already applied)");
+        crate::test_support::user(&db, "kept", jt_core::Role::Student).await;
+
+        let backup = dir.join("backup.sqlite");
+        db.backup_to(&backup).await.expect("backup");
+        db.backup_to(&backup)
+            .await
+            .expect("backup again (replaces the file)");
+        let restored = Db::connect(&format!("sqlite://{}", backup.display()))
+            .await
+            .expect("open backup");
+        assert!(
+            users::find_with_hash(&restored, "kept")
+                .await
+                .expect("query")
+                .is_some()
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

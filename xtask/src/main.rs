@@ -31,7 +31,10 @@ fn main() -> ExitCode {
 
 /// Repository root (the parent of this crate's folder).
 fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).parent().map(Path::to_path_buf).unwrap_or_default()
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_default()
 }
 
 /// Runs a command in the repository root and fails if it fails.
@@ -42,18 +45,46 @@ fn run(program: &str, args: &[&str]) -> Result<(), String> {
         .current_dir(root())
         .status()
         .map_err(|e| format!("could not start {program}: {e}"))?;
-    if status.success() { Ok(()) } else { Err(format!("`{program} {}` failed", args.join(" "))) }
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("`{program} {}` failed", args.join(" ")))
+    }
 }
 
 fn ci() -> Result<(), String> {
     run("cargo", &["fmt", "--all", "--check"])?;
-    run("cargo", &["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"])?;
-    run("cargo", &[
-        "clippy", "-p", "jt-frontend", "--target", "wasm32-unknown-unknown",
-        "--target-dir", "target/front", "--", "-D", "warnings",
-    ])?;
+    run(
+        "cargo",
+        &[
+            "clippy",
+            "--workspace",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings",
+        ],
+    )?;
+    run(
+        "cargo",
+        &[
+            "clippy",
+            "-p",
+            "jt-frontend",
+            "--target",
+            "wasm32-unknown-unknown",
+            "--target-dir",
+            "target/front",
+            "--",
+            "-D",
+            "warnings",
+        ],
+    )?;
     run("cargo", &["test", "--workspace"])?;
-    let has_deny = Command::new("cargo").args(["deny", "--version"]).output().is_ok_and(|o| o.status.success());
+    let has_deny = Command::new("cargo")
+        .args(["deny", "--version"])
+        .output()
+        .is_ok_and(|o| o.status.success());
     if has_deny {
         run("cargo", &["deny", "check"])?;
     } else {
@@ -68,7 +99,10 @@ fn pascal_case(id: &str) -> String {
     id.split('-')
         .map(|part| {
             let mut chars = part.chars();
-            chars.next().map(|c| c.to_ascii_uppercase().to_string() + chars.as_str()).unwrap_or_default()
+            chars
+                .next()
+                .map(|c| c.to_ascii_uppercase().to_string() + chars.as_str())
+                .unwrap_or_default()
         })
         .collect()
 }
@@ -78,12 +112,16 @@ fn valid_id(id: &str) -> bool {
         && id.len() <= 32
         && id.starts_with(|c: char| c.is_ascii_lowercase())
         && !id.ends_with('-')
-        && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        && id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
 fn new_tool(id: &str) -> Result<(), String> {
     if !valid_id(id) {
-        return Err(format!("invalid tool id {id:?}: lowercase letters, digits and '-', starting with a letter"));
+        return Err(format!(
+            "invalid tool id {id:?}: lowercase letters, digits and '-', starting with a letter"
+        ));
     }
     let root = root();
     let target = root.join("tools").join(id);
@@ -98,7 +136,10 @@ fn new_tool(id: &str) -> Result<(), String> {
             .replace("jt-example", &format!("jt-{id}"))
             .replace("jt_example", &format!("jt_{snake}"))
             .replace("ExampleTool", &format!("{pascal}Tool"))
-            .replace("TOOL_ID: &str = \"example\"", &format!("TOOL_ID: &str = \"{id}\""))
+            .replace(
+                "TOOL_ID: &str = \"example\"",
+                &format!("TOOL_ID: &str = \"{id}\""),
+            )
             .replace("tool-example", &format!("tool-{id}"))
     };
 
@@ -106,20 +147,34 @@ fn new_tool(id: &str) -> Result<(), String> {
     copy_dir(&root.join("tools/example"), &target, &rename)?;
 
     // 2. Workspace dependencies (tools/*/engine and tools/*/ui are already members by glob).
-    edit(&root.join("Cargo.toml"), "jt-example = { path = \"tools/example/ui\" }\n", |s| {
-        format!("{s}jt-{id}-engine = {{ path = \"tools/{id}/engine\" }}\njt-{id} = {{ path = \"tools/{id}/ui\" }}\n")
-    })?;
+    edit(
+        &root.join("Cargo.toml"),
+        "jt-example = { path = \"tools/example/ui\" }\n",
+        |s| {
+            format!(
+                "{s}jt-{id}-engine = {{ path = \"tools/{id}/engine\" }}\njt-{id} = {{ path = \"tools/{id}/ui\" }}\n"
+            )
+        },
+    )?;
 
     // 3. The app depends on the tool and forwards its features.
     let app = root.join("crates/jt-app/Cargo.toml");
-    edit(&app, "# @new-tool-dependency", |s| format!("jt-{id} = {{ workspace = true }}\n{s}"))?;
-    edit(&app, "    # @new-tool-ssr", |s| format!("    \"jt-{id}/ssr\",\n{s}"))?;
-    edit(&app, "    # @new-tool-hydrate", |s| format!("    \"jt-{id}/hydrate\",\n{s}"))?;
+    edit(&app, "# @new-tool-dependency", |s| {
+        format!("jt-{id} = {{ workspace = true }}\n{s}")
+    })?;
+    edit(&app, "    # @new-tool-ssr", |s| {
+        format!("    \"jt-{id}/ssr\",\n{s}")
+    })?;
+    edit(&app, "    # @new-tool-hydrate", |s| {
+        format!("    \"jt-{id}/hydrate\",\n{s}")
+    })?;
 
     // 4. Register it.
-    edit(&root.join("crates/jt-app/src/tools/registry.rs"), "    // @new-tool-registry", |s| {
-        format!("    &jt_{snake}::{pascal}Tool,\n{s}")
-    })?;
+    edit(
+        &root.join("crates/jt-app/src/tools/registry.rs"),
+        "    // @new-tool-registry",
+        |s| format!("    &jt_{snake}::{pascal}Tool,\n{s}"),
+    )?;
 
     // 5. A documentation page.
     let doc = root.join(format!("docs/src/tools/{id}.md"));
@@ -127,9 +182,11 @@ fn new_tool(id: &str) -> Result<(), String> {
         "# {pascal}\n\nTODO: what the tool is for.\n\n**Tool id:** `{id}` · **Crates:** `jt-{id}-engine`, `jt-{id}`\n\n\
          ## Scope\n\n## Engine\n\n## Recorded activity\n\n## Teacher view\n"
     )).map_err(|e| e.to_string())?;
-    edit(&root.join("docs/src/SUMMARY.md"), "\n# Building and running", |s| {
-        format!("- [{pascal}](tools/{id}.md)\n{s}")
-    })?;
+    edit(
+        &root.join("docs/src/SUMMARY.md"),
+        "\n# Building and running",
+        |s| format!("- [{pascal}](tools/{id}.md)\n{s}"),
+    )?;
 
     println!("Created tools/{id} (from the example tool) and registered it.\n");
     println!("Next steps:");
@@ -146,7 +203,8 @@ fn edit(path: &Path, marker: &str, f: impl Fn(&str) -> String) -> Result<(), Str
     if !text.contains(marker) {
         return Err(format!("marker {marker:?} not found in {}", path.display()));
     }
-    fs::write(path, text.replacen(marker, &f(marker), 1)).map_err(|e| format!("{}: {e}", path.display()))
+    fs::write(path, text.replacen(marker, &f(marker), 1))
+        .map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Copies a folder recursively, passing every text file through `rename`.

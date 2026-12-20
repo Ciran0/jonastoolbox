@@ -55,20 +55,24 @@ pub async fn create(db: &Db, new: &NewUser, now: i64) -> DbResult<UserId> {
     Ok(UserId(id))
 }
 
+// Queries below interpolate only the constant column list; every value is bound.
+
 /// Finds a user by id.
 pub async fn get(db: &Db, id: UserId) -> DbResult<User> {
-    let row = sqlx::query(&format!("SELECT {USER_COLUMNS} FROM users WHERE id = ?"))
-        .bind(id.0)
-        .fetch_one(db.pool())
-        .await?;
+    let row = sqlx::query(sqlx::AssertSqlSafe(format!(
+        "SELECT {USER_COLUMNS} FROM users WHERE id = ?"
+    )))
+    .bind(id.0)
+    .fetch_one(db.pool())
+    .await?;
     user_from_row(&row)
 }
 
 /// Finds a user and their password hash by username (for login).
 pub async fn find_with_hash(db: &Db, username: &str) -> DbResult<Option<(User, String)>> {
-    let row = sqlx::query(&format!(
+    let row = sqlx::query(sqlx::AssertSqlSafe(format!(
         "SELECT {USER_COLUMNS}, password_hash FROM users WHERE username = ?"
-    ))
+    )))
     .bind(username)
     .fetch_optional(db.pool())
     .await?;
@@ -191,7 +195,7 @@ pub async fn count_teachers(db: &Db) -> DbResult<i64> {
 
 /// Students of a class, sorted by display name.
 pub async fn students_of_class(db: &Db, class: ClassId) -> DbResult<Vec<User>> {
-    let rows = sqlx::query(&format!(
+    let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
         "SELECT {} FROM users u JOIN class_members m ON m.student_id = u.id
          WHERE m.class_id = ? ORDER BY u.display_name COLLATE NOCASE, u.username",
         USER_COLUMNS
@@ -199,7 +203,7 @@ pub async fn students_of_class(db: &Db, class: ClassId) -> DbResult<Vec<User>> {
             .map(|c| format!("u.{c}"))
             .collect::<Vec<_>>()
             .join(", ")
-    ))
+    )))
     .bind(class.0)
     .fetch_all(db.pool())
     .await?;

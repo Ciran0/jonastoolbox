@@ -19,7 +19,7 @@ GitHub repository: `github.com/Ciran0/jonastoolbox`. All jobs run on Linux runne
 ```text
  pull request ──► ci.yml ─────────────────► checks must pass to merge
  manual run ───► deploy-dev.yml ──────────► dev.jonastoolbox.be (any branch)
- merge to main ─► ci.yml + deploy-staging ─► staging.jonastoolbox.be
+ merge to main ─► ci.yml, then staging.yml ► staging.jonastoolbox.be
  tag v1.2.3 ───► release.yml ─────────────► jonastoolbox.be + GitHub release + changelog
  push to main ─► docs.yml ────────────────► ciran0.github.io/jonastoolbox (book + rustdoc)
 ```
@@ -46,13 +46,18 @@ Caching: `Swatinem/rust-cache` for the cargo registry and `target/`, and prebuil
 (`cargo-binstall` / `taiki-e/install-action`) for cargo-leptos, nextest, cargo-deny, mdbook.
 Jobs are split so formatting and lint failures report within a couple of minutes.
 
-### `deploy-staging` (after CI passes on `main`)
+`build-image.yml` and `deploy.yml` are reusable workflows shared by the three deploy
+pipelines: one builds and pushes the image, the other runs `deploy.sh` on the server over SSH
+and checks `/health` from the internet.
+
+### `staging.yml` (after CI passes on `main`)
 
 1. Build the Docker image (multi-stage: Rust builder with cargo-leptos → small Debian-slim
    runtime with the binary, `site/` assets and a non-root user).
 2. Push to `ghcr.io/ciran0/jonastoolbox:main-<sha>`.
-3. SSH to the VPS (deploy key stored as a GitHub secret), `docker compose pull && up -d` for
-   the **staging** service, which has its own database filled with fake data.
+3. SSH to the VPS as `deploy`; that key can only run `deploy/ssh-deploy.sh`, which calls
+   `deploy.sh staging <tag>`: pull, restart the **staging** service, wait for its health
+   check, roll back to the previous tag if it fails.
 4. Poll `https://staging.<domain>/health` until it answers, otherwise fail the job.
 
 ### `release.yml` (tags `v*`)
@@ -78,9 +83,14 @@ freely during the week, try it on staging, tag when it is ready (e.g. outside cl
 |---|---|
 | `DEPLOY_SSH_KEY` | Private key of a `deploy` user on the VPS, limited to running the deploy script |
 | `DEPLOY_HOST` | VPS address |
+| `DEPLOY_KNOWN_HOSTS` | Output of `ssh-keyscan <host>`, so the runner trusts only the real server |
 | `GHCR` access | Uses the built-in `GITHUB_TOKEN`, no extra secret |
 
-Application secrets (`SESSION_SECRET`, backup credentials) stay on the server only.
+Secrets are set per GitHub *environment* (`dev`, `staging`, `production`); `production` can
+require a manual approval. Backup credentials stay on the server only.
+
+Local equivalent of the checks: `cargo xtask ci` (format, both clippy builds, tests,
+`cargo deny` when installed).
 
 ## Cost
 

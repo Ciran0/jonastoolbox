@@ -66,6 +66,5 @@ Not stored: email, birth date, full surname, photos, location, device fingerprin
 - SSH keys only, no root login, firewall open only on 22/80/443, automatic security updates.
 - The app runs as a non-root user in a minimal container; the SQLite file lives on a mounted
   volume readable only by that container.
-- Secrets (`SESSION_SECRET`, deploy SSH key, backup password) live in the server's `.env` file
-  and in GitHub Actions secrets, never in the repository.
+- Secrets (deploy SSH key, backup password) live on the server and in GitHub Actions secrets, never in the repository.
 - `cargo-deny` in CI blocks dependencies with known vulnerabilities.

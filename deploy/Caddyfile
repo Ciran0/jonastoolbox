@@ -1,0 +1,32 @@
+# HTTPS certificates are obtained automatically from Let's Encrypt.
+{
+	email {$ACME_EMAIL}
+}
+
+(common) {
+	encode zstd gzip
+	header -Server
+}
+
+jonastoolbox.be {
+	import common
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy app-prod:3000
+}
+
+www.jonastoolbox.be {
+	redir https://jonastoolbox.be{uri} permanent
+}
+
+# Test environments: fake data only, hidden from search engines.
+staging.jonastoolbox.be {
+	import common
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy app-staging:3000
+}
+
+dev.jonastoolbox.be {
+	import common
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy app-dev:3000
+}

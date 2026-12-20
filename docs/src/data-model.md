@@ -6,6 +6,9 @@ after they are released**; changes are new migrations.
 
 ## Core tables
 
+All timestamps are `INTEGER` Unix seconds (UTC); the UI formats them in the browser's
+language. The authoritative schema is `migrations/`; this page explains it.
+
 ```text
 users
   id               INTEGER PK

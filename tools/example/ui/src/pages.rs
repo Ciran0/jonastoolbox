@@ -84,9 +84,10 @@ pub fn QuizPage() -> impl IntoView {
         input.set(String::new());
         answers.update(|a| a.push(value));
         if answers.with(Vec::len) == questions.with(Vec::len)
-            && let Some(s) = seed.get() {
-                finish.dispatch((s, answers.get()));
-            }
+            && let Some(s) = seed.get()
+        {
+            finish.dispatch((s, answers.get()));
+        }
     };
 
     let body = move || {

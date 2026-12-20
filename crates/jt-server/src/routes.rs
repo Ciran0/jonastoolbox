@@ -107,21 +107,22 @@ fn cookie(headers: &HeaderMap, name: &str) -> Option<String> {
 /// POSTs, so a form on another site cannot act with the user's session.
 async fn check_origin(req: Request, next: Next) -> Response {
     if !matches!(*req.method(), Method::GET | Method::HEAD)
-        && let Some(origin) = req.headers().get(header::ORIGIN) {
-            let host = req
-                .headers()
-                .get(header::HOST)
-                .and_then(|h| h.to_str().ok());
-            let origin_host = origin
-                .to_str()
-                .ok()
-                .and_then(|o| o.split_once("://"))
-                .map(|(_, rest)| rest);
-            if host.is_none() || origin_host != host {
-                tracing::warn!(?origin, ?host, "cross-origin request refused");
-                return (StatusCode::FORBIDDEN, "cross-origin request refused").into_response();
-            }
+        && let Some(origin) = req.headers().get(header::ORIGIN)
+    {
+        let host = req
+            .headers()
+            .get(header::HOST)
+            .and_then(|h| h.to_str().ok());
+        let origin_host = origin
+            .to_str()
+            .ok()
+            .and_then(|o| o.split_once("://"))
+            .map(|(_, rest)| rest);
+        if host.is_none() || origin_host != host {
+            tracing::warn!(?origin, ?host, "cross-origin request refused");
+            return (StatusCode::FORBIDDEN, "cross-origin request refused").into_response();
         }
+    }
     next.run(req).await
 }
 

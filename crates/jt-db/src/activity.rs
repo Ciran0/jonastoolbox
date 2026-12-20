@@ -41,7 +41,8 @@ pub async fn for_users(db: &Db, users: &[UserId], tool: &ToolId) -> DbResult<Vec
         "SELECT id, user_id, tool_id, kind, payload, score, duration_ms, created_at
          FROM activity_records WHERE tool_id = ? AND user_id IN ({placeholders}) ORDER BY created_at, id"
     );
-    let mut query = sqlx::query(&sql).bind(tool.as_str());
+    // Audited: only `?` placeholders are interpolated, every value is bound.
+    let mut query = sqlx::query(sqlx::AssertSqlSafe(sql)).bind(tool.as_str());
     for u in users {
         query = query.bind(u.0);
     }

@@ -1,0 +1,43 @@
+# JonasToolbox on the VPS: Caddy (HTTPS) + one app container per environment.
+# Lives in /srv/jonastoolbox. Image tags are set by deploy.sh in tags.env.
+# See docs/src/hosting.md and deploy/RUNBOOK.md.
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    env_file: env/caddy.env
+
+  app-prod:
+    image: ghcr.io/ciran0/jonastoolbox:${PROD_TAG:-latest}
+    restart: unless-stopped
+    env_file: env/prod.env
+    volumes:
+      - ./data/prod:/data
+      - ./backups:/backups
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "14" }
+
+  app-staging:
+    image: ghcr.io/ciran0/jonastoolbox:${STAGING_TAG:-latest}
+    restart: unless-stopped
+    env_file: env/staging.env
+    volumes: ["./data/staging:/data"]
+    logging: *logging
+
+  app-dev:
+    image: ghcr.io/ciran0/jonastoolbox:${DEV_TAG:-latest}
+    restart: unless-stopped
+    env_file: env/dev.env
+    volumes: ["./data/dev:/data"]
+    logging: *logging
+
+volumes:
+  caddy-data:
+  caddy-config:

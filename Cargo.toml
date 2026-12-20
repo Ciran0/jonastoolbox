@@ -55,7 +55,7 @@ console_error_panic_hook = "0.1"
 
 # Server
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "sync"] }
-sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
 argon2 = "0.5"
 sha2 = "0.10"
 base64 = "0.22"

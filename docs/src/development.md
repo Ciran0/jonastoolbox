@@ -9,10 +9,34 @@
 ## Daily loop
 
 ```sh
-cargo leptos watch      # run the app with hot reload
-cargo nextest run       # tests
+cargo leptos watch      # run the app with hot reload on http://127.0.0.1:3000
+cargo nextest run       # tests (or cargo test --workspace)
 cargo xtask ci          # everything CI checks, before pushing
 ```
+
+## Local data
+
+The local database is `data/dev.sqlite` (git-ignored; created and migrated on first start).
+
+```sh
+# demo teacher "prof", class "2e B (démo)" and ten fake students; prints random passwords
+cargo run -p jt-server -- seed-demo
+# a real teacher account (prints a generated password unless --password is given)
+cargo run -p jt-server -- create-teacher --username jonas --name "Jonas G."
+# consistent copy of the database
+cargo run -p jt-server -- backup data/backup.sqlite
+```
+
+Passwords are generated at run time and never written in the repository (it is public).
+
+## Adding a tool
+
+```sh
+cargo xtask new-tool typing
+```
+
+copies `tools/example`, renames it, registers it in `jt-app` and adds a book page; see
+[Adding a tool](adding-a-tool.md).
 
 ## Code conventions
 
