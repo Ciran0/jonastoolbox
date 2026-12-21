@@ -8,6 +8,8 @@ use jt_tool_api::Tool;
 static TOOLS: &[&dyn Tool] = &[
     &jt_example::ExampleTool,
     &jt_typing::TypingTool,
+    &jt_memory::MemoryTool,
+    &jt_gdscript::GdscriptTool,
     // @new-tool-registry (keep this marker: `cargo xtask new-tool` inserts above it)
 ];
 

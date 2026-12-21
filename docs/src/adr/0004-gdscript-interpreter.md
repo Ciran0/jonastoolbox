@@ -32,3 +32,12 @@ spans for precise error messages.
   was produced with real Godot, run in CI.
 - The existing mini interpreter in the Stoa project is a starting point; a shared crate is
   possible.
+
+## Update (2026-12-22)
+
+- The interpreter was written from scratch in `jt-gdscript-engine` (lexer, parser,
+  analyzer, interpreter). Stoa's mini interpreter is line-based and was only used as a
+  reference for Godot's printing and arithmetic rules; no crate is shared between the
+  projects, which keeps this repository self-contained.
+- The corpus of programs checked against real Godot is not written yet; until then,
+  fidelity rests on unit tests that encode Godot 4's documented behaviour.

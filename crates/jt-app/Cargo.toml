@@ -20,6 +20,8 @@ time = { workspace = true }
 # Tools (keep in sync with src/tools/registry.rs; `cargo xtask new-tool` edits both)
 jt-example = { workspace = true }
 jt-typing = { workspace = true }
+jt-memory = { workspace = true }
+jt-gdscript = { workspace = true }
 # @new-tool-dependency
 # Server-only
 jt-db = { workspace = true, optional = true }
@@ -36,12 +38,16 @@ ssr = [
     "dep:jt-db", "dep:jt-services", "dep:leptos_axum", "dep:http", "dep:tracing",
     "jt-example/ssr",
     "jt-typing/ssr",
+    "jt-memory/ssr",
+    "jt-gdscript/ssr",
     # @new-tool-ssr
 ]
 hydrate = [
     "leptos/hydrate", "jt-tool-api/hydrate", "dep:web-sys",
     "jt-example/hydrate",
     "jt-typing/hydrate",
+    "jt-memory/hydrate",
+    "jt-gdscript/hydrate",
     # @new-tool-hydrate
 ]
 

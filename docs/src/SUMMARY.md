@@ -12,7 +12,7 @@
 # Tools
 
 - [Dactylo (typing practice)](tools/typing.md)
-- [Working-memory games](tools/memory-games.md)
+- [Working memory](tools/memory.md)
 - [GDScript tutorial](tools/gdscript.md)
 - [Circuit simulator](tools/circuits.md)
 

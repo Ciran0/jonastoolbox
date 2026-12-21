@@ -1,0 +1,17 @@
+[package]
+name = "jt-gdscript-engine"
+description = "Engine of the GDScript tutorial: a GDScript interpreter, the turtle and the course. Pure logic, no UI, no database."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+
+[dev-dependencies]
+
+[lints]
+workspace = true
