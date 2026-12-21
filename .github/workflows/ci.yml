@@ -50,7 +50,7 @@ jobs:
       - run: cargo test --workspace --doc
       - name: coverage summary
         run: cargo llvm-cov report --summary-only
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: lcov.info
