@@ -11,6 +11,7 @@ They are never rewritten; a later ADR can supersede an earlier one.
 | [0004](0004-gdscript-interpreter.md) | A GDScript-subset interpreter in Rust | Accepted |
 | [0005](0005-hosting.md) | EU VPS with Docker Compose and Caddy | Accepted |
 | [0006](0006-accounts.md) | Teacher-managed accounts without email | Accepted |
+| [0007](0007-arm-server-cli.md) | ARM server, set up by cloud-init and driven from the CLI | Accepted |
 
 ## Template
 

@@ -1,8 +1,9 @@
 # JonasToolbox container image.
 # Built by GitHub Actions (.github/workflows/build-image.yml); not needed for local development.
 
-# ---- Build: server binary + WASM bundle + CSS -------------------------------------------
-FROM rust:1-bookworm AS builder
+# ---- Build: server binary + WASM bundle + CSS (Debian 13: the arm64 wasm-bindgen that
+# cargo-leptos downloads needs glibc >= 2.38) -------------------------------------------
+FROM rust:1-trixie AS builder
 RUN rustup target add wasm32-unknown-unknown \
  && curl -L --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash \
  && cargo binstall -y cargo-leptos
@@ -10,8 +11,8 @@ WORKDIR /app
 COPY . .
 RUN cargo leptos build --release
 
-# ---- Runtime: small Debian image, non-root user ----------------------------------------
-FROM debian:bookworm-slim
+# ---- Runtime: small Debian 13 image (same glibc as the builder), non-root user -------
+FROM debian:trixie-slim
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl \
  && rm -rf /var/lib/apt/lists/* \

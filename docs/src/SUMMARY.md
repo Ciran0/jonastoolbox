@@ -34,3 +34,4 @@
   - [0004 A GDScript-subset interpreter in Rust](adr/0004-gdscript-interpreter.md)
   - [0005 EU VPS with Docker and Caddy](adr/0005-hosting.md)
   - [0006 Teacher-managed accounts without email](adr/0006-accounts.md)
+  - [0007 ARM server, set up by cloud-init and driven from the CLI](adr/0007-arm-server-cli.md)

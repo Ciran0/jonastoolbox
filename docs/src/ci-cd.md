@@ -5,8 +5,11 @@ GitHub repository: `github.com/Ciran0/jonastoolbox`. All jobs run on Linux runne
 
 ## Branching
 
-- `main` is always deployable and protected: changes arrive through pull requests whose CI
-  passes.
+- `main` is always deployable and protected by the repository ruleset **protect main**
+  (Settings → Rules): changes arrive only through pull requests whose five CI checks pass
+  (format and lints, tests, release build, dependency audit, documentation builds); no
+  force-push, no deletion. No review approval is required (one maintainer). The PR branch
+  does not have to be up to date with `main`, so Dependabot PRs can be merged as they are.
 - Work happens on short-lived branches (`feat/typing-lessons`, `fix/login-rate-limit`).
   Local commits accumulate; push and open/update the PR when a meaningful batch is ready, so CI
   runs on batches rather than on every small change.
@@ -48,11 +51,12 @@ Jobs are split so formatting and lint failures report within a couple of minutes
 
 `build-image.yml` and `deploy.yml` are reusable workflows shared by the three deploy
 pipelines: one builds and pushes the image, the other runs `deploy.sh` on the server over SSH
-and checks `/health` from the internet.
+and checks `/health` from the internet. The server is ARM, so `build-image.yml` runs on
+GitHub's ARM runner (`ubuntu-24.04-arm`) and builds `linux/arm64` (ADR 0007).
 
 ### `staging.yml` (after CI passes on `main`)
 
-1. Build the Docker image (multi-stage: Rust builder with cargo-leptos → small Debian-slim
+1. Build the Docker image (multi-stage: Rust builder with cargo-leptos → small Debian 13 slim
    runtime with the binary, `site/` assets and a non-root user).
 2. Push to `ghcr.io/ciran0/jonastoolbox:main-<sha>`.
 3. SSH to the VPS as `deploy`; that key can only run `deploy/ssh-deploy.sh`, which calls
@@ -71,6 +75,13 @@ and checks `/health` from the internet.
 
 Deploying to production only on tags keeps students away from half-finished work: merge
 freely during the week, try it on staging, tag when it is ready (e.g. outside class hours).
+A tag can be created from GitHub's web page: *Releases → Draft a new release → new tag
+`vX.Y.Z` → Publish*.
+
+Why tags and not a `staging` branch with `main` as production (considered and declined by
+the teacher on 2026-12-21): one long-lived branch instead of two that drift apart, no extra
+"promotion" pull request, and production gets the exact image staging tested (a merge
+commit would be a different commit).
 
 ### Housekeeping
 
@@ -86,8 +97,10 @@ freely during the week, try it on staging, tag when it is ready (e.g. outside cl
 | `DEPLOY_KNOWN_HOSTS` | Output of `ssh-keyscan <host>`, so the runner trusts only the real server |
 | `GHCR` access | Uses the built-in `GITHUB_TOKEN`, no extra secret |
 
-Secrets are set per GitHub *environment* (`dev`, `staging`, `production`); `production` can
-require a manual approval. Backup credentials stay on the server only.
+The three secrets are repository secrets (set with `gh secret set`, RUNBOOK.md section 4).
+The GitHub *environments* `dev`, `staging` and `production` exist so each deployment is
+listed per environment; `production` can be given *required reviewers* for a manual
+approval. Backup credentials stay on the server only.
 
 Local equivalent of the checks: `cargo xtask ci` (format, both clippy builds, tests,
 `cargo deny` when installed).

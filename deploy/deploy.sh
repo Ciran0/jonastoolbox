@@ -41,8 +41,11 @@ if [[ "$env_name" == production ]]; then
 fi
 
 echo "Deploying $tag to $env_name (previous: ${previous:-none})"
+# Pull before recording the tag: if the image is missing (or built for the wrong
+# architecture), tags.env keeps pointing at the running version. A variable in the
+# environment overrides the one in tags.env.
+env "$var=$tag" docker compose --env-file tags.env pull "$service"
 set_tag "$tag"
-docker compose --env-file tags.env pull "$service"
 docker compose --env-file tags.env up -d "$service"
 
 if healthy; then
