@@ -53,7 +53,7 @@ GitHub's ARM runner (`ubuntu-24.04-arm`) and builds `linux/arm64` (ADR 0007).
 
 ### `staging.yml` (after CI passes on `main`)
 
-1. Build the Docker image (multi-stage: Rust builder with cargo-leptos → small Debian-slim
+1. Build the Docker image (multi-stage: Rust builder with cargo-leptos → small Debian 13 slim
    runtime with the binary, `site/` assets and a non-root user).
 2. Push to `ghcr.io/ciran0/jonastoolbox:main-<sha>`.
 3. SSH to the VPS as `deploy`; that key can only run `deploy/ssh-deploy.sh`, which calls
