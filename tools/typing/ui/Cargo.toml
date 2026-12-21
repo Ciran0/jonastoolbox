@@ -1,0 +1,26 @@
+[package]
+name = "jt-typing"
+description = "Dactylo, the touch-typing tutor: lessons, live keyboard guide, teacher statistics."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+jt-core = { workspace = true }
+jt-tool-api = { workspace = true }
+jt-typing-engine = { workspace = true }
+leptos = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# Server-only
+tracing = { workspace = true, optional = true }
+
+[features]
+ssr = ["leptos/ssr", "jt-tool-api/ssr", "dep:tracing"]
+hydrate = ["leptos/hydrate", "jt-tool-api/hydrate"]
+
+[lints]
+workspace = true

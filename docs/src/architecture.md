@@ -138,8 +138,9 @@ pub trait Tool: Send + Sync + 'static {
     /// Headline numbers for the teacher's class overview grid (one cell per student).
     fn summarize(&self, records: &[ActivityRecord]) -> ProgressSummary;
 
-    /// Optional detailed statistics page for one student or one class.
-    fn teacher_view(&self, scope: StatsScope) -> Option<AnyView> { None }
+    /// Optional detailed statistics page for one class, at /teacher/classes/<id>/t/<tool>.
+    fn has_teacher_view(&self) -> bool { false }
+    fn teacher_view(&self, class: ClassId) -> AnyView { ().into_any() }
 }
 ```
 
@@ -192,7 +193,9 @@ Tools record what students do in two complementary ways:
 The teacher dashboard asks each tool to `summarize` records into a common `ProgressSummary`
 (last activity, completion percentage, one headline metric with a label such as "32 WPM"), so
 the class overview works the same way for every tool. Tools can add a detailed `teacher_view`
-with their own charts.
+(`has_teacher_view() -> true`): the grid then links to `/teacher/classes/<id>/t/<tool>`, and
+the tool reads its data with `jt_tool_api::server::class_records` (teacher who owns the class
+only). Dactylo's class statistics are the first example.
 
 ## Front-end structure
 

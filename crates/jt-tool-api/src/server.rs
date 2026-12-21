@@ -13,7 +13,7 @@
 
 use crate::AppError;
 use http::request::Parts;
-use jt_core::{NewActivity, ToolId, User};
+use jt_core::{ActivityRecord, ClassId, NewActivity, ToolId, User};
 use jt_services::{AppState, auth, now_unix, tools};
 use leptos::prelude::use_context;
 
@@ -79,6 +79,24 @@ pub async fn require_tool_access(tool_id: &str) -> Result<User, AppError> {
     let tool = ToolId::new(tool_id).map_err(|_| AppError::Invalid("unknown_tool".into()))?;
     tools::require_tool_access(&state()?, &user, &tool).await?;
     Ok(user)
+}
+
+/// The signed-in user's own records in a tool, oldest first (access is checked).
+pub async fn my_records(tool_id: &str) -> Result<Vec<ActivityRecord>, AppError> {
+    let user = require_user().await?;
+    let tool = ToolId::new(tool_id).map_err(|_| AppError::Invalid("unknown_tool".into()))?;
+    Ok(tools::my_records(&state()?, &user, &tool).await?)
+}
+
+/// The students of a class the signed-in teacher manages, and all their records in a tool
+/// (oldest first). Refused to students and to teachers who do not own the class.
+pub async fn class_records(
+    tool_id: &str,
+    class: ClassId,
+) -> Result<(Vec<User>, Vec<ActivityRecord>), AppError> {
+    let teacher = require_teacher().await?;
+    let tool = ToolId::new(tool_id).map_err(|_| AppError::Invalid("unknown_tool".into()))?;
+    Ok(tools::class_records(&state()?, &teacher, class, &tool).await?)
 }
 
 /// Saves an activity record for the signed-in user (access is checked again).

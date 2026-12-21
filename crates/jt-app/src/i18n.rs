@@ -53,6 +53,10 @@ pub struct Texts {
     pub students_title: &'static str,
     pub no_students: &'static str,
     pub col_name: &'static str,
+    /// Link from a progress column to the tool's detailed statistics.
+    pub details: &'static str,
+    /// Link back to the class page.
+    pub back_to_class: &'static str,
     pub col_username: &'static str,
     pub col_last_login: &'static str,
     pub col_status: &'static str,
@@ -122,6 +126,8 @@ pub const FR: Texts = Texts {
     students_title: "Élèves",
     no_students: "Aucun élève dans cette classe.",
     col_name: "Nom",
+    details: "Statistiques détaillées →",
+    back_to_class: "← Retour à la classe",
     col_username: "Identifiant",
     col_last_login: "Dernière connexion",
     col_status: "Statut",
@@ -191,6 +197,8 @@ pub const EN: Texts = Texts {
     students_title: "Students",
     no_students: "No students in this class.",
     col_name: "Name",
+    details: "Detailed statistics →",
+    back_to_class: "← Back to the class",
     col_username: "Username",
     col_last_login: "Last sign-in",
     col_status: "Status",
@@ -232,25 +240,4 @@ pub fn use_texts() -> &'static Texts {
     texts_for(use_lang())
 }
 
-/// Formats a unix timestamp as a Belgian date (`20/12/2026`), in Belgian winter time.
-pub fn format_date(unix: i64) -> String {
-    let offset = time::UtcOffset::from_hms(1, 0, 0).unwrap_or(time::UtcOffset::UTC);
-    match time::OffsetDateTime::from_unix_timestamp(unix) {
-        Ok(t) => {
-            let t = t.to_offset(offset);
-            format!("{:02}/{:02}/{}", t.day(), u8::from(t.month()), t.year())
-        }
-        Err(_) => String::new(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn formats_dates() {
-        assert_eq!(format_date(1_798_761_600), "01/01/2027"); // 2027-01-01T00:00Z
-        assert_eq!(format_date(1_798_758_000), "01/01/2027"); // 23:00Z the day before = 00:00 in Brussels
-    }
-}
+pub use jt_tool_api::i18n::format_date;

@@ -3,7 +3,7 @@
 //! Plain Rust instead of shell scripts, so it works the same on Windows, Linux and in CI.
 //!
 //! - `cargo xtask ci`: everything the CI pipeline checks (format, lints for server and
-//!   browser builds, tests, dependency audit when cargo-deny is installed).
+//!   browser builds, tests, strict API docs, dependency audit when cargo-deny is installed).
 //! - `cargo xtask new-tool <id>`: creates a tool from the example tool and registers it.
 
 use std::fs;
@@ -81,6 +81,20 @@ fn ci() -> Result<(), String> {
         ],
     )?;
     run("cargo", &["test", "--workspace"])?;
+    // Same as CI: broken doc links fail the build.
+    println!(
+        "
+==> cargo doc --workspace --no-deps (RUSTDOCFLAGS=-D warnings)"
+    );
+    let docs = Command::new("cargo")
+        .args(["doc", "--workspace", "--no-deps"])
+        .env("RUSTDOCFLAGS", "-D warnings")
+        .current_dir(root())
+        .status()
+        .map_err(|e| format!("could not start cargo: {e}"))?;
+    if !docs.success() {
+        return Err("`cargo doc` failed".into());
+    }
     let has_deny = Command::new("cargo")
         .args(["deny", "--version"])
         .output()
@@ -176,17 +190,26 @@ fn new_tool(id: &str) -> Result<(), String> {
         |s| format!("    &jt_{snake}::{pascal}Tool,\n{s}"),
     )?;
 
-    // 5. A documentation page.
+    // 5. A documentation page — unless one already exists (a tool designed before it was
+    // built keeps its design page and its book entry).
     let doc = root.join(format!("docs/src/tools/{id}.md"));
-    fs::write(&doc, format!(
-        "# {pascal}\n\nTODO: what the tool is for.\n\n**Tool id:** `{id}` · **Crates:** `jt-{id}-engine`, `jt-{id}`\n\n\
-         ## Scope\n\n## Engine\n\n## Recorded activity\n\n## Teacher view\n"
-    )).map_err(|e| e.to_string())?;
-    edit(
-        &root.join("docs/src/SUMMARY.md"),
-        "\n# Building and running",
-        |s| format!("- [{pascal}](tools/{id}.md)\n{s}"),
-    )?;
+    if doc.exists() {
+        println!("Kept the existing docs/src/tools/{id}.md.");
+    } else {
+        fs::write(&doc, format!(
+            "# {pascal}\n\nTODO: what the tool is for.\n\n**Tool id:** `{id}` · **Crates:** `jt-{id}-engine`, `jt-{id}`\n\n\
+             ## Scope\n\n## Engine\n\n## Recorded activity\n\n## Teacher view\n"
+        )).map_err(|e| e.to_string())?;
+    }
+    let summary = root.join("docs/src/SUMMARY.md");
+    let listed = fs::read_to_string(&summary)
+        .map_err(|e| e.to_string())?
+        .contains(&format!("(tools/{id}.md)"));
+    if !listed {
+        edit(&summary, "\n# Building and running", |s| {
+            format!("- [{pascal}](tools/{id}.md)\n{s}")
+        })?;
+    }
 
     println!("Created tools/{id} (from the example tool) and registered it.\n");
     println!("Next steps:");

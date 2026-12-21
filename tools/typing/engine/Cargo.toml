@@ -1,0 +1,18 @@
+[package]
+name = "jt-typing-engine"
+description = "Engine of Dactylo, the typing tutor: keyboard layout, typing sessions, statistics, lessons. Pure logic."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[lints]
+workspace = true

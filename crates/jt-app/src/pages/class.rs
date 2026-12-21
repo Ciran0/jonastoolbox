@@ -305,7 +305,7 @@ fn ProgressSection(ctx: Ctx, grid: Resource<Result<ProgressGrid, AppError>>) -> 
         <Card title=t.progress_title>
             <Transition fallback=move || view! { <p class="muted">{t.loading}</p> }>
                 {move || Suspend::new(async move { match grid.await {
-                    Ok(g) => progress_table(g, t).into_any(),
+                    Ok(g) => progress_table(g, ctx.class_id.get_untracked(), t).into_any(),
                     Err(e) => view! { <p class="error-box">{e.message(lang)}</p> }.into_any(),
                 }})}
             </Transition>
@@ -313,7 +313,7 @@ fn ProgressSection(ctx: Ctx, grid: Resource<Result<ProgressGrid, AppError>>) -> 
     }
 }
 
-fn progress_table(grid: ProgressGrid, t: &'static Texts) -> impl IntoView {
+fn progress_table(grid: ProgressGrid, class: Option<ClassId>, t: &'static Texts) -> impl IntoView {
     if grid.tools.is_empty() {
         return view! { <p class="muted">{t.progress_empty}</p> }.into_any();
     }
@@ -321,7 +321,16 @@ fn progress_table(grid: ProgressGrid, t: &'static Texts) -> impl IntoView {
         <table class="table progress-table">
             <thead><tr>
                 <th>{t.col_name}</th>
-                {grid.tools.into_iter().map(|(icon, name)| view! { <th>{icon} " " {name}</th> }).collect_view()}
+                {grid.tools.into_iter().map(|tool| {
+                    let label = format!("{} {}", tool.icon, tool.name);
+                    match class.filter(|_| tool.has_view) {
+                        Some(c) => view! {
+                            <th><a href=format!("/teacher/classes/{}/t/{}", c.0, tool.id)>{label}</a>
+                                <div class="small"><a href=format!("/teacher/classes/{}/t/{}", c.0, tool.id)>{t.details}</a></div></th>
+                        }.into_any(),
+                        None => view! { <th>{label}</th> }.into_any(),
+                    }
+                }).collect_view()}
             </tr></thead>
             <tbody>
                 {grid.rows.into_iter().map(|row| view! {
