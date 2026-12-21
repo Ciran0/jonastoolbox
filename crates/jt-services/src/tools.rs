@@ -1,4 +1,4 @@
-//! Tool access per class and activity records.
+//! Tool access per class, per-class tool settings and activity records.
 
 use crate::classes::managed_class;
 use crate::error::{ServiceError, ServiceResult};
@@ -101,4 +101,53 @@ pub async fn class_records(
     let ids: Vec<_> = students.iter().map(|s| s.id).collect();
     let records = activity::for_users(&state.db, &ids, tool).await?;
     Ok((students, records))
+}
+
+/// A class's settings for `tool` (JSON owned by the tool; `None`: defaults), for the
+/// teacher who manages the class.
+pub async fn class_settings(
+    state: &AppState,
+    teacher: &User,
+    class: ClassId,
+    tool: &ToolId,
+) -> ServiceResult<Option<String>> {
+    managed_class(state, teacher, class).await?;
+    Ok(tools::settings(&state.db, class, tool).await?)
+}
+
+/// Saves a class's settings for `tool` (teacher who manages the class). The tool validates
+/// the JSON before calling this; it is stored as given.
+pub async fn set_class_settings(
+    state: &AppState,
+    teacher: &User,
+    class: ClassId,
+    tool: &ToolId,
+    settings: &str,
+    now: i64,
+) -> ServiceResult<()> {
+    managed_class(state, teacher, class).await?;
+    tools::set_settings(&state.db, class, tool, settings).await?;
+    audit::record(
+        &state.db,
+        Some(teacher.id),
+        "tool_settings.changed",
+        &serde_json::json!({ "class": class.0, "tool": tool.as_str() }),
+        now,
+    )
+    .await?;
+    Ok(())
+}
+
+/// The settings that apply to `user` in `tool`: for a student, those of their class (see
+/// `jt_db::tools::settings_for_student`); for a teacher, `None` (defaults).
+pub async fn my_settings(
+    state: &AppState,
+    user: &User,
+    tool: &ToolId,
+) -> ServiceResult<Option<String>> {
+    require_tool_access(state, user, tool).await?;
+    match user.role {
+        Role::Teacher => Ok(None),
+        _ => Ok(tools::settings_for_student(&state.db, user.id, tool).await?),
+    }
 }

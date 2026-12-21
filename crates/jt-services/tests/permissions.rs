@@ -57,6 +57,8 @@ async fn class_management_is_owner_only() {
         refused(tools::class_tools(s, actor, w.class_a).await);
         refused(tools::set_class_tool(s, actor, w.class_a, &tool("circuits"), true, NOW).await);
         refused(tools::class_records(s, actor, w.class_a, &tool("typing")).await);
+        refused(tools::class_settings(s, actor, w.class_a, &tool("typing")).await);
+        refused(tools::set_class_settings(s, actor, w.class_a, &tool("typing"), "{}", NOW).await);
         refused(students::remove_from_class(s, actor, w.class_a, w.student.id, NOW).await);
     }
 
@@ -162,4 +164,34 @@ async fn teacher_sees_records_of_own_class_only() {
     assert_eq!(students.len(), 1);
     assert_eq!(records.len(), 1);
     refused(tools::class_records(s, &w.other_teacher, w.class_a, &typing).await);
+}
+
+#[tokio::test]
+async fn class_settings_reach_its_students_only() {
+    let w = world().await;
+    let s = &w.state;
+    let typing = tool("typing");
+    tools::set_class_settings(s, &w.teacher, w.class_a, &typing, r#"{"x":1}"#, NOW)
+        .await
+        .unwrap();
+    assert_eq!(
+        tools::class_settings(s, &w.teacher, w.class_a, &typing)
+            .await
+            .unwrap()
+            .as_deref(),
+        Some(r#"{"x":1}"#)
+    );
+    assert_eq!(
+        tools::my_settings(s, &w.student, &typing)
+            .await
+            .unwrap()
+            .as_deref(),
+        Some(r#"{"x":1}"#)
+    );
+    // Teachers use the defaults; students without the tool are refused.
+    assert_eq!(
+        tools::my_settings(s, &w.teacher, &typing).await.unwrap(),
+        None
+    );
+    refused(tools::my_settings(s, &w.outsider, &typing).await);
 }

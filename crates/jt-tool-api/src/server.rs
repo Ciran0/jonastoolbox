@@ -105,3 +105,50 @@ pub async fn record_activity(tool_id: &str, activity: NewActivity) -> Result<i64
     let tool = ToolId::new(tool_id).map_err(|_| AppError::Invalid("unknown_tool".into()))?;
     Ok(tools::record_activity(&state()?, &user, &tool, &activity, now_unix()).await?)
 }
+
+/// The settings of a class for a tool, for the teacher who owns the class, decoded into the
+/// tool's settings type. Missing or unreadable settings (e.g. written by an older version)
+/// give `S::default()`.
+pub async fn class_settings<S>(tool_id: &str, class: ClassId) -> Result<S, AppError>
+where
+    S: serde::de::DeserializeOwned + Default,
+{
+    let teacher = require_teacher().await?;
+    let tool = ToolId::new(tool_id).map_err(|_| AppError::Invalid("unknown_tool".into()))?;
+    let raw = tools::class_settings(&state()?, &teacher, class, &tool).await?;
+    Ok(decode_settings(raw.as_deref()))
+}
+
+/// Saves the settings of a class for a tool (teacher who owns the class). Validate them
+/// (e.g. clamp numbers) before calling this.
+pub async fn set_class_settings<S: serde::Serialize>(
+    tool_id: &str,
+    class: ClassId,
+    settings: &S,
+) -> Result<(), AppError> {
+    let teacher = require_teacher().await?;
+    let tool = ToolId::new(tool_id).map_err(|_| AppError::Invalid("unknown_tool".into()))?;
+    let json = serde_json::to_string(settings).map_err(|e| AppError::Internal(e.to_string()))?;
+    Ok(tools::set_class_settings(&state()?, &teacher, class, &tool, &json, now_unix()).await?)
+}
+
+/// The settings that apply to the signed-in user in a tool (their class's; the defaults for
+/// teachers). Access to the tool is checked.
+pub async fn my_settings<S>(tool_id: &str) -> Result<S, AppError>
+where
+    S: serde::de::DeserializeOwned + Default,
+{
+    let user = require_user().await?;
+    let tool = ToolId::new(tool_id).map_err(|_| AppError::Invalid("unknown_tool".into()))?;
+    let raw = tools::my_settings(&state()?, &user, &tool).await?;
+    Ok(decode_settings(raw.as_deref()))
+}
+
+fn decode_settings<S: serde::de::DeserializeOwned + Default>(raw: Option<&str>) -> S {
+    raw.and_then(|json| {
+        serde_json::from_str(json)
+            .inspect_err(|e| tracing::warn!(error = %e, "unreadable tool settings, using defaults"))
+            .ok()
+    })
+    .unwrap_or_default()
+}

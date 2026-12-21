@@ -60,8 +60,22 @@ generation of exercises, validation of answers. It must not depend on Leptos, SQ
 - Randomness that the server must reproduce (to re-check answers) must give the same result
   in the browser (32-bit WASM) and on the server: use a fixed algorithm such as the
   engine's `SplitMix64`, not `rand::SmallRng`, whose output differs between platforms.
-- Per-class options (planned): a settings struct with defaults, stored in
-  `class_tools.settings`.
+- <a id="per-class-settings"></a>**Per-class settings**: define a settings struct with
+  `#[serde(default)]` and a `Default` impl (preferably in the engine, with a `validated()`
+  method that clamps values). The platform stores it as JSON in `class_tools.settings`:
+
+  ```rust
+  // Teacher view (teacher who owns the class only):
+  let s: MySettings = jt_tool_api::server::class_settings(TOOL_ID, class).await?;
+  jt_tool_api::server::set_class_settings(TOOL_ID, class, &s.validated()).await?;
+  // Student view: the settings of the student's class (defaults for teachers).
+  let s: MySettings = jt_tool_api::server::my_settings(TOOL_ID).await?;
+  ```
+
+  Unreadable or missing settings give `Default::default()`, so a tool can add fields
+  without a migration. Saving settings never enables the tool for the class. A student in
+  several classes with the tool gets the settings of the oldest one. Example:
+  `tools/memory/ui/src/teacher.rs`.
 
 ## 4. Progress
 
