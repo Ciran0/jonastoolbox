@@ -1,15 +1,22 @@
 # Hosting and operations
 
-## Recommendation: one small EU VPS
+## One small EU VPS
 
-| Item | Choice | Approx. cost |
+| Item | Choice (live since 2026-12-21) | Cost (VAT incl.) |
 |---|---|---|
-| Server | Hetzner Cloud, smallest shared x86 instance (2 vCPU, 4 GB RAM), Germany or Finland | €4-6 / month |
-| Server snapshots | Hetzner backups option (+20 %) | ~€1 / month |
-| Off-site backups | Hetzner Storage Box or S3-compatible object storage in the EU | ~€1-4 / month |
-| Domain | `jonastoolbox.be`, any EU registrar | ~€10 / year |
+| Server | Hetzner Cloud **CAX11**: 2 ARM cores, 4 GB RAM, 40 GB disk, Falkenstein (DE) | €7.25 / month |
+| Public IPv4 | needed so every network can reach the site (IPv6 is free) | ≈ €0.60 / month |
+| DNS and firewall | Hetzner DNS zone and cloud firewall | free |
+| Off-site backups | Hetzner Storage Box (EU), **to add before real student data** | ≈ €4.50 / month |
+| Server snapshots | Hetzner backups option (+20 %), optional once real data exists | ≈ €1.45 / month |
+| Domain | `jonastoolbox.be`, registered at OVH | ≈ €10 / year |
 | TLS certificates | Let's Encrypt via Caddy | free |
-| **Total** | | **≈ €7-10 / month** |
+| **Total** | now ≈ €8 / month; with off-site backups ≈ €12-14 / month | |
+
+The cheaper x86 type (CX23) was out of stock when the server was created, so the server is
+ARM and the image is built for `linux/arm64` (ADR [0007](adr/0007-arm-server-cli.md)). The
+exact addresses, names and state are in the runbook's
+[current infrastructure](https://github.com/Ciran0/jonastoolbox/blob/main/deploy/RUNBOOK.md#current-infrastructure) table.
 
 Why this and not a platform-as-a-service:
 
@@ -58,18 +65,34 @@ search engines; they never contain real student data.
 
 `deploy/` in the repository holds the versioned templates of these files.
 
-## Setting up the server (one time)
+## Setting up the server
 
-1. Create the VPS with an SSH key; create users `admin` (sudo) and `deploy` (docker only).
-2. Disable password and root SSH login; enable `ufw` (22, 80, 443) and `unattended-upgrades`.
-3. Install Docker Engine + Compose plugin.
-4. Point the domain's DNS (A/AAAA records for `@`, `staging` and `dev`) to the VPS.
-5. Copy `deploy/` to `/srv/jonastoolbox`, fill the `env/*.env` files, `docker compose up -d`.
-6. Create the teacher account in each environment, e.g.
-   `docker compose exec app-prod jt-server create-teacher --username jonas --name "Jonas G."`.
-7. Add the GitHub secrets (see [CI/CD](ci-cd.md#secrets-github--settings--secrets)).
+Everything is scripted from the admin PC (`hcloud`, `ssh`, `gh`), so a person or an AI agent
+on that PC can rebuild the server from this repository:
 
-The step-by-step runbook with exact commands is [`deploy/RUNBOOK.md`](https://github.com/Ciran0/jonastoolbox/blob/main/deploy/RUNBOOK.md).
+1. `hcloud` creates the SSH key entry, the cloud firewall and the server, passing
+   [`deploy/cloud-init.yml`](https://github.com/Ciran0/jonastoolbox/blob/main/deploy/cloud-init.yml).
+   On first boot it creates the `admin` and `deploy` users, disables root and password SSH
+   login, enables `ufw` and daily security updates (with a 04:00 reboot when needed),
+   installs Docker and prepares `/srv/jonastoolbox`.
+2. The DNS zone lives at Hetzner (`hcloud zone`); the registrar (OVH) only points the domain
+   to Hetzner's nameservers.
+3. The files of `deploy/` are copied to `/srv/jonastoolbox` and the `env/*.env` files filled.
+4. A deploy key restricted to `ssh-deploy.sh` is created and stored in GitHub's secrets.
+5. The teacher creates their own account in each environment (the password is printed once).
+
+The exact commands are in [`deploy/RUNBOOK.md`](https://github.com/Ciran0/jonastoolbox/blob/main/deploy/RUNBOOK.md).
+
+### Working with an AI agent
+
+An agent on the admin PC can use `hcloud`, `ssh admin@…` and `gh` with the teacher's
+permission prompts. Rules for it:
+
+- Work and test on **staging** or **dev** (fake data only).
+- On **production**, only deploy, read logs and run backups, each command approved by the
+  teacher; never read student data or copy the database off the server.
+- Passwords (teacher accounts, backup repository) are created by the teacher, never by the
+  agent.
 
 ## Backups
 
@@ -77,7 +100,11 @@ The step-by-step runbook with exact commands is [`deploy/RUNBOOK.md`](https://gi
   (SQLite `VACUUM INTO`: a consistent copy while the app runs), then `rustic backup` to
   off-site EU storage, encrypted with a password kept outside the server (password manager).
   Retention: 30 daily, 12 monthly. Script: `deploy/backup.sh`.
-- **Before every production deploy**: an extra snapshot (`deploy.sh` calls `backup.sh`).
+- **Before every production deploy**: a local consistent copy,
+  `backups/jonastoolbox-pre-deploy.sqlite` (`deploy.sh` runs `backup.sh pre-deploy` as the
+  `deploy` user, which has no access to the off-site repository).
+- **Status (2026-12-21)**: off-site backups are not set up yet; they must be before real
+  student data goes on the site (runbook section 6).
 - **Restore test** every term: restore the latest backup into staging and check it starts.
   A backup that has never been restored is not a backup.
 
@@ -94,5 +121,5 @@ No Docker needed on the development PC:
 
 ```sh
 cargo leptos watch        # http://127.0.0.1:3000, hot reload, local SQLite in ./data/dev.sqlite
-cargo xtask seed          # fills the dev database with a teacher, classes and fake students
+cargo run -p jt-server -- seed-demo   # fills the dev database with a teacher, classes and fake students
 ```

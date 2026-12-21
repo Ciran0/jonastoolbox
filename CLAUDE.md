@@ -24,6 +24,19 @@ a secondary school teacher. Read `docs/src/architecture.md` before structural ch
   no third-party scripts, fonts or CDNs.
 - Behaviour change → update the book page in the same change; big decision → new ADR.
 
+## Infrastructure
+
+- Live state (server, IPs, DNS, secrets, what is not done yet): `deploy/RUNBOOK.md` ›
+  Current infrastructure. Keep that table and `docs/src/hosting.md` up to date when
+  something changes on the server.
+- Hetzner CAX11 **ARM** server; images are `linux/arm64`. Managed from the admin PC with
+  `hcloud` (context `jonastoolbox`), `gh`, and `ssh admin@<ip>` through Windows OpenSSH
+  (`C:\Windows\System32\OpenSSH\ssh.exe`, which uses the Windows ssh-agent).
+- Release model: merge to `main` → staging; tag `vX.Y.Z` → production (ADR 0005, 0007,
+  `docs/src/ci-cd.md`).
+- Work on staging/dev; on production only deploy, logs and backups, each approved by the
+  teacher. Never read or copy student data; the teacher creates passwords.
+
 ## Workflow
 
 - Work on a branch; commit locally; push and open/update the PR only when a sizeable batch is

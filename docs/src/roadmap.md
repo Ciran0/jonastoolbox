@@ -14,19 +14,21 @@ teacher statistics end to end before the big engines are written.
 | **5. GDScript tutorial** | Interpreter for the core subset, first 10 lessons with checks, visual grid exercises | A class completes the first chapter |
 | Later | Clocked circuits and CPU levels, GDScript classes/signals, more memory games, more tools | — |
 
-**Status (2026-12-20):** phases 0 and 1 are implemented and tested locally (75 automated
-tests, manual browser run-through). Not done yet: the GitHub repository, the VPS and DNS,
-so nothing is deployed; the end-to-end Playwright suite (`e2e/`) is still empty.
-Phase 2 (Dactylo, [details](tools/typing.md)) is implemented and tested locally; its "done
-when" (a class uses it for a full lesson) needs a deployment first. The student trend chart is
-not done yet.
+**Status (2026-12-21):** phases 0, 1 and 2 (Dactylo, [details](tools/typing.md)) are merged
+into `main` on [GitHub](https://github.com/Ciran0/jonastoolbox) with CI green. The server
+exists (Hetzner CAX11, DNS at Hetzner, GitHub deploy secrets set; see the runbook's
+[current infrastructure](https://github.com/Ciran0/jonastoolbox/blob/main/deploy/RUNBOOK.md#current-infrastructure)).
+Next: first staging deployment, teacher accounts, first production release `v0.1.0`, then
+off-site backups before real student data. Phase 2's "done when" (a class uses it for a full
+lesson) needs that release. Still open: the end-to-end Playwright suite (`e2e/` is empty) and
+the student trend chart.
 
 ## Decisions taken (2026-12-20)
 
 | Question | Decision |
 |---|---|
 | Domain | `jonastoolbox.be` |
-| Budget | ≈ €7-10/month accepted: Hetzner VPS |
+| Budget | ≈ €7-10/month accepted: Hetzner VPS (actual: ≈ €8 now, ≈ €12-14 with off-site backups, see [Hosting](hosting.md)) |
 | Environments | local development, **dev** (`dev.jonastoolbox.be`), **staging** (`staging.jonastoolbox.be`), **production** (`jonastoolbox.be`) — see [Hosting](hosting.md#environments) |
 | Repository | **Public** (`github.com/Ciran0/jonastoolbox`): unlimited CI minutes, docs on GitHub Pages |
 | Languages | Code and docs in English; UI in French by default, switchable to English |

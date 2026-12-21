@@ -1,0 +1,16 @@
+; DNS zone of jonastoolbox.be, hosted by Hetzner (hcloud zone create --zonefile). Registrar: OVH,
+; whose nameservers point to hydrogen/oxygen.ns.hetzner.com and helium.ns.hetzner.de.
+; If the server is rebuilt, update the IPs here and with `hcloud zone rrset set-records`.
+$ORIGIN jonastoolbox.be.
+$TTL 3600
+@        IN A     138.199.130.174
+@        IN AAAA  2a01:4f8:c01e:2a69::1
+www      IN A     138.199.130.174
+www      IN AAAA  2a01:4f8:c01e:2a69::1
+staging  IN A     138.199.130.174
+staging  IN AAAA  2a01:4f8:c01e:2a69::1
+dev      IN A     138.199.130.174
+dev      IN AAAA  2a01:4f8:c01e:2a69::1
+@        IN CAA   0 issue "letsencrypt.org"
+@        IN TXT   "v=spf1 -all"
+_dmarc   IN TXT   "v=DMARC1; p=reject"

@@ -1,0 +1,87 @@
+#cloud-config
+# First-boot setup of the JonasToolbox VPS (Ubuntu 24.04 on Hetzner Cloud).
+#
+# Replaces the manual part of RUNBOOK.md section 1: users, SSH hardening, firewall,
+# automatic security updates, Docker and the /srv/jonastoolbox layout. Used by
+# `hcloud server create --user-data-from-file` (see RUNBOOK.md). Before use, replace
+# __ADMIN_SSH_KEY__ with the admin's public key (the file in the repository stays generic).
+#
+# Progress on the server: `cloud-init status --wait`, log in /var/log/cloud-init-output.log.
+
+groups:
+  - docker
+
+users:
+  # Day-to-day administration, SSH key only. Membership of `docker` is root-equivalent
+  # anyway, so sudo needs no password.
+  - name: admin
+    groups: [sudo, docker]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - __ADMIN_SSH_KEY__
+  # Used by GitHub Actions. Its only SSH key gets a forced command (RUNBOOK.md section 3),
+  # so it can run deploy.sh and nothing else.
+  - name: deploy
+    groups: [docker]
+    shell: /bin/bash
+    lock_passwd: true
+
+package_update: true
+package_upgrade: true
+packages:
+  - ca-certificates
+  - curl
+  - sqlite3
+  - ufw
+  - unattended-upgrades
+
+write_files:
+  # Key-only SSH for the two users above; no root login. The 10- prefix wins over the
+  # image's own 50-cloud-init.conf (sshd keeps the first value it reads).
+  - path: /etc/ssh/sshd_config.d/10-jonastoolbox.conf
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      AllowUsers admin deploy
+  # Security updates every day; reboot at 04:00 when a kernel update needs it
+  # (containers come back by themselves: restart: unless-stopped).
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+  - path: /etc/apt/apt.conf.d/52jonastoolbox-reboot
+    content: |
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "04:00";
+  # Cap container logs for services that do not set their own limit (Caddy).
+  - path: /etc/docker/daemon.json
+    content: |
+      { "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "5" } }
+
+runcmd:
+  # Docker Engine + Compose plugin from Docker's apt repository.
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  - chmod a+r /etc/apt/keyrings/docker.asc
+  - echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" > /etc/apt/sources.list.d/docker.list
+  - apt-get update
+  - DEBIAN_FRONTEND=noninteractive apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  - systemctl enable --now docker
+  # Host firewall (the Hetzner cloud firewall in front of it allows the same ports).
+  - ufw allow 22/tcp
+  - ufw allow 80/tcp
+  - ufw allow 443
+  - ufw --force enable
+  # App directory: deploy.sh runs as `deploy` and writes tags.env; the containers run as
+  # uid 10001 and own the databases and backups; env/ (settings) is readable by the docker
+  # group, because Docker Compose reads it as the user who runs it.
+  - mkdir -p /srv/jonastoolbox/data/prod /srv/jonastoolbox/data/staging /srv/jonastoolbox/data/dev /srv/jonastoolbox/backups /srv/jonastoolbox/env
+  - touch /srv/jonastoolbox/tags.env
+  - chown deploy:deploy /srv/jonastoolbox /srv/jonastoolbox/tags.env
+  - chown root:docker /srv/jonastoolbox/env
+  - chmod 750 /srv/jonastoolbox/env
+  - chown -R 10001:10001 /srv/jonastoolbox/data /srv/jonastoolbox/backups
+  - systemctl restart ssh
