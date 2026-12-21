@@ -1,0 +1,7 @@
+target/
+data/
+.git/
+.env
+.env.*
+docs/book/
+e2e/node_modules/

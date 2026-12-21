@@ -1,0 +1,28 @@
+# Every push to main that passes CI goes to staging.jonastoolbox.be.
+name: staging
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    uses: ./.github/workflows/build-image.yml
+    with:
+      tag: main-${{ github.event.workflow_run.head_sha }}
+
+  deploy:
+    needs: image
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: staging
+      tag: main-${{ github.event.workflow_run.head_sha }}
+      url: https://staging.jonastoolbox.be
+    secrets: inherit

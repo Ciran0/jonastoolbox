@@ -1,0 +1,48 @@
+# Publishes the book and the API docs to GitHub Pages on every push to main.
+name: docs
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: mdbook
+      - run: mdbook build docs
+      - run: cargo doc --workspace --no-deps
+      - name: Assemble site (book at /, API docs at /api)
+        run: |
+          mkdir -p public
+          cp -r docs/book/. public/
+          cp -r target/doc public/api
+          echo '<meta http-equiv="refresh" content="0; url=jt_core/index.html">' > public/api/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

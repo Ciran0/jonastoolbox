@@ -1,0 +1,104 @@
+# JonasToolbox Cargo workspace.
+#
+# Layout and dependency rules: docs/src/architecture.md.
+# Shared dependency versions live in [workspace.dependencies]; member crates use
+# `foo = { workspace = true }` so a version is changed in one place only.
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/*",
+    "tools/*/engine",
+    "tools/*/ui",
+    "xtask",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "LicenseRef-AllRightsReserved"
+repository = "https://github.com/Ciran0/jonastoolbox"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+dbg_macro = "warn"
+
+[workspace.dependencies]
+# Platform crates
+jt-core = { path = "crates/jt-core" }
+jt-db = { path = "crates/jt-db" }
+jt-services = { path = "crates/jt-services" }
+jt-tool-api = { path = "crates/jt-tool-api" }
+jt-app = { path = "crates/jt-app" }
+
+# Tools (one engine + one UI crate per tool)
+jt-example-engine = { path = "tools/example/engine" }
+jt-example = { path = "tools/example/ui" }
+
+# Web
+leptos = { version = "0.8" }
+leptos_router = { version = "0.8" }
+leptos_meta = { version = "0.8" }
+leptos_axum = { version = "0.8" }
+axum = { version = "0.8" }
+tower = { version = "0.5" }
+http = "1"
+wasm-bindgen = "0.2"
+web-sys = { version = "0.3" }
+console_error_panic_hook = "0.1"
+
+# Server
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "sync"] }
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
+argon2 = "0.5"
+sha2 = "0.10"
+base64 = "0.22"
+rand = { version = "0.8", default-features = false }
+clap = { version = "4", features = ["derive", "env"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# Shared
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+time = { version = "0.3", features = ["formatting", "macros"] }
+
+# Tests
+proptest = "1"
+
+# Argon2 is unusably slow without optimizations; keep it fast in debug builds and tests.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
+
+[profile.release]
+codegen-units = 1
+lto = true
+
+# WASM bundle profile used by cargo-leptos for the browser build.
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+panic = "abort"
+
+# cargo-leptos configuration: which crate is the server binary, which is the browser bundle.
+[[workspace.metadata.leptos]]
+name = "jonastoolbox"
+bin-package = "jt-server"
+lib-package = "jt-frontend"
+site-root = "target/site"
+site-pkg-dir = "pkg"
+style-file = "style/main.css"
+assets-dir = "public"
+site-addr = "127.0.0.1:3000"
+reload-port = 3001
+lib-profile-release = "wasm-release"
+env = "DEV"

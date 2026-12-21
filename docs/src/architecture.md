@@ -56,11 +56,14 @@ jonastoolbox/
 ├── crates/
 │   ├── jt-core/               # domain types and rules: User, Role, Class, permissions. No IO.
 │   ├── jt-db/                 # SQLx repositories (the only crate that writes SQL)
+│   ├── jt-services/           # use cases: login, classes, students, tool access, demo seed.
+│   │                          #   Plain async Rust, no Leptos, tested without a browser
 │   ├── jt-tool-api/           # the contract between the app and tools (Tool trait, manifests,
 │   │                          #   activity records, access guard helpers)
 │   ├── jt-app/                # Leptos app shell: routing, layout, login, student home,
 │   │                          #   teacher dashboard, class management; tools/registry.rs
-│   └── jt-server/             # the binary: config, DB pool, sessions, Axum router, startup
+│   ├── jt-frontend/           # the WASM entry point: hydrates jt-app in the browser
+│   └── jt-server/             # the binary: config, Axum router, page guard, CLI commands
 ├── tools/
 │   ├── typing/
 │   │   ├── engine/            # crate jt-typing-engine: pure logic, no Leptos, no SQL
@@ -73,7 +76,8 @@ jonastoolbox/
 ├── xtask/                     # `cargo xtask new-tool <name>` and other dev automation
 ├── e2e/                       # end-to-end browser tests (Playwright)
 ├── docs/                      # this book
-├── deploy/                    # Dockerfile, docker-compose.yml, Caddyfile, backup script
+├── Dockerfile                 # production image (built by GitHub Actions)
+├── deploy/                    # docker-compose.yml, Caddyfile, deploy/backup scripts, RUNBOOK
 └── .github/workflows/         # CI/CD
 ```
 
@@ -82,16 +86,21 @@ jonastoolbox/
 Arrows mean "depends on". Lower layers never depend on higher ones.
 
 ```text
-             jt-server
+      jt-server        jt-frontend (WASM)
+          └──────┬───────────┘
+               jt-app ─────────────────────┐
+                 │                         │
+            jt-tool-api ◄──── jt-typing, jt-memory, ... (tool UI crates)
+                 │                         │
+            jt-services               jt-*-engine (pure)
                  │
-               jt-app ───────────────┐
-             │     │                 │
-          jt-db    │        jt-typing, jt-memory, ... (tool UI crates)
-             │     │           │              │
-             └── jt-tool-api ──┘      jt-*-engine (pure)
-                     │
-                  jt-core
+               jt-db
+                 │
+              jt-core
 ```
+
+`jt-services`, `jt-db` and everything server-only are behind the `ssr` feature: the browser
+bundle never contains SQL, password hashing or session code.
 
 - **Engines depend on nothing project-specific.** They are ordinary Rust libraries: fast to
   compile, easy to test, reusable (for example, the GDScript engine could be shared with other
@@ -156,11 +165,17 @@ Access is checked **on the server, on every request**, never only by hiding butt
 2. **Role guard**: every teacher-only server function starts with `require_teacher()?`.
 3. **Tool guard**: every tool server function starts with `require_tool_access(TOOL_ID)?`,
    which allows a teacher, or a student who belongs to at least one class where the tool is
-   enabled. The `/t/<id>` page route uses the same check.
-4. **Ownership**: a student can only read and write their own records; a teacher only sees
+   enabled.
+4. **Page guard**: an Axum middleware (`jt-server/src/routes.rs`) checks every page request
+   *before* rendering: anonymous → `/login`, password to change → `/password`, student on
+   `/teacher…` or on a tool they cannot use → `/`. Pages themselves therefore never redirect,
+   which keeps server rendering and hydration identical. The decision is a pure function,
+   `page_decision`, unit-tested on its own. It only shapes navigation: server functions still
+   check permissions themselves.
+5. **Ownership**: a student can only read and write their own records; a teacher only sees
    classes they own (relevant once there are several teachers).
 
-These checks are small functions in `jt-tool-api` / `jt-app` with an exhaustive permission
+These checks are small functions in `jt-core::permissions` and `jt-services` with an exhaustive permission
 test matrix (see [Testing](testing.md)).
 
 ## Progress and statistics
@@ -193,12 +208,27 @@ with their own charts.
   default, English through a switch in the header (stored in a cookie). A missing translation
   is a compile error. Tools define their own translation structs the same way.
 
+### The resource rule (hydration)
+
+The server renders a page, the browser then *hydrates* it: it re-runs the same components and
+attaches to the existing HTML. Both sides must create the same resources in the same order.
+So:
+
+- **Create every `Resource` at the top level of a page component**, never inside `Suspense`
+  or `Transition` children, `move ||` closures or `Show` branches (the server may run those
+  twice; the ids then no longer match and hydration panics with "expected marker node").
+- Pass resources down as props; read them inside `Suspense`/`Transition`.
+- Never redirect from a page component; the page guard does it on the server.
+
 ## Configuration
 
 Configuration comes from environment variables (12-factor style), loaded into one typed
-`Config` struct at startup, failing fast with a clear message if something is missing:
-`DATABASE_URL`, `SESSION_SECRET`, `BIND_ADDR`, `PUBLIC_URL`, `LOG_LEVEL`. A `.env.example`
-documents them; real secrets live only on the server and in GitHub Actions secrets.
+`Config` struct at startup (`jt-server/src/config.rs`), failing fast with a clear message:
+`JT_ENV` (`local`/`dev`/`staging`/`production`), `DATABASE_URL`, `JT_PUBLIC_URL` (must be
+https in production; decides whether cookies are `Secure`), `JT_SESSION_HOURS`,
+`JT_LOG_FORMAT`, `RUST_LOG`, plus Leptos' own `LEPTOS_SITE_ADDR`. There is no signing secret:
+session tokens are random and stored hashed. `.env.example` and `deploy/env/*.env.example`
+document them.
 
 ## Logging and errors
 

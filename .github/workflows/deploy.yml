@@ -1,0 +1,40 @@
+# Reusable: deploys an image tag to one environment over SSH. The SSH key may only run
+# deploy/ssh-deploy.sh on the server (forced command), see deploy/RUNBOOK.md.
+name: deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+      tag:
+        required: true
+        type: string
+      url:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ inputs.url }}
+    concurrency: deploy-${{ inputs.environment }}
+    steps:
+      - name: Deploy over SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key "deploy@$HOST" deploy "${{ inputs.environment }}" "${{ inputs.tag }}"
+      - name: Public health check
+        run: curl -fsS --retry 10 --retry-delay 3 --retry-all-errors "${{ inputs.url }}/health"

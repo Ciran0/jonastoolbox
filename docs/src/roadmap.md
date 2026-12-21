@@ -6,13 +6,17 @@ teacher statistics end to end before the big engines are written.
 
 | Phase | Deliverable | Done when |
 |---|---|---|
-| **0. Foundation** | Workspace scaffold, CI green, Docker image, dev/staging/production deployment files, `/health` | A merge to `main` appears on staging without manual steps |
-| **1. Accounts & classes** | Login/logout, teacher account CLI, classes, bulk student creation, password reset, printable login cards, tool access per class, FR/EN switch, progress grid, an `example` tool proving the tool contract, `xtask new-tool` | The teacher can create a class of 25 students and print their cards in under 5 minutes |
+| **0. Foundation** ✅ code | Workspace scaffold, CI green, Docker image, dev/staging/production deployment files, `/health` | A merge to `main` appears on staging without manual steps |
+| **1. Accounts & classes** ✅ code | Login/logout, teacher account CLI, classes, bulk student creation, password reset, printable login cards, tool access per class, FR/EN switch, progress grid, an `example` tool proving the tool contract, `xtask new-tool` | The teacher can create a class of 25 students and print their cards in under 5 minutes |
 | **2. Typing** | Lessons for Belgian AZERTY, stats, teacher grid and student trend | A class uses it for a full lesson |
 | **3. Memory games** | 3 games first (digit span, Corsi, n-back), adaptive staircase | Students play, teacher sees levels |
 | **4. Circuit simulator** | Editor, NAND → basic gates → adder levels, sandbox, saved designs | First 10 levels playable |
 | **5. GDScript tutorial** | Interpreter for the core subset, first 10 lessons with checks, visual grid exercises | A class completes the first chapter |
 | Later | Clocked circuits and CPU levels, GDScript classes/signals, more memory games, more tools | — |
+
+**Status (2026-12-20):** phases 0 and 1 are implemented and tested locally (75 automated
+tests, manual browser run-through). Not done yet: the GitHub repository, the VPS and DNS,
+so nothing is deployed; the end-to-end Playwright suite (`e2e/`) is still empty.
 
 ## Decisions taken (2026-12-20)
 
