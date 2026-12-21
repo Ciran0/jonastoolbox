@@ -21,7 +21,7 @@ Last updated: 2026-12-21.
 | Server users | `admin` (SSH key of the admin PC, passwordless sudo), `deploy` (GitHub Actions, forced command) |
 | App directory | `/srv/jonastoolbox` (layout in hosting.md) |
 | Container images | `ghcr.io/ciran0/jonastoolbox`, **linux/arm64**, built on GitHub's ARM runner |
-| GitHub | Environments `dev`, `staging`, `production`; repository secrets `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS` |
+| GitHub | Environments `dev`, `staging`, `production`; repository secrets `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS`; ruleset *protect main* (PR + 5 green checks) |
 | Cost | Server €7.25 + IPv4 ≈ €0.60 per month (VAT incl.); DNS and firewall free |
 
 Not done yet (in this order):

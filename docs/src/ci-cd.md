@@ -5,8 +5,11 @@ GitHub repository: `github.com/Ciran0/jonastoolbox`. All jobs run on Linux runne
 
 ## Branching
 
-- `main` is always deployable and protected: changes arrive through pull requests whose CI
-  passes.
+- `main` is always deployable and protected by the repository ruleset **protect main**
+  (Settings → Rules): changes arrive only through pull requests whose five CI checks pass
+  (format and lints, tests, release build, dependency audit, documentation builds); no
+  force-push, no deletion. No review approval is required (one maintainer). The PR branch
+  does not have to be up to date with `main`, so Dependabot PRs can be merged as they are.
 - Work happens on short-lived branches (`feat/typing-lessons`, `fix/login-rate-limit`).
   Local commits accumulate; push and open/update the PR when a meaningful batch is ready, so CI
   runs on batches rather than on every small change.
