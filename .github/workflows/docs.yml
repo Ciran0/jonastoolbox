@@ -33,7 +33,7 @@ jobs:
           cp -r docs/book/. public/
           cp -r target/doc public/api
           echo '<meta http-equiv="refresh" content="0; url=jt_core/index.html">' > public/api/index.html
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: public
 
