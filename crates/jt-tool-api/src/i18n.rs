@@ -39,9 +39,27 @@ macro_rules! text {
     };
 }
 
+/// Formats a unix timestamp as a Belgian date (`20/12/2026`), in Belgian winter time.
+pub fn format_date(unix: i64) -> String {
+    let offset = time::UtcOffset::from_hms(1, 0, 0).unwrap_or(time::UtcOffset::UTC);
+    match time::OffsetDateTime::from_unix_timestamp(unix) {
+        Ok(t) => {
+            let t = t.to_offset(offset);
+            format!("{:02}/{:02}/{}", t.day(), u8::from(t.month()), t.year())
+        }
+        Err(_) => String::new(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn formats_dates() {
+        assert_eq!(format_date(1_798_761_600), "01/01/2027"); // 2027-01-01T00:00Z
+        assert_eq!(format_date(1_798_758_000), "01/01/2027"); // 23:00Z the day before = 00:00 in Brussels
+    }
 
     #[test]
     fn text_picks_the_language() {

@@ -11,7 +11,7 @@
 
 # Tools
 
-- [Typing practice](tools/typing.md)
+- [Dactylo (typing practice)](tools/typing.md)
 - [Working-memory games](tools/memory-games.md)
 - [GDScript tutorial](tools/gdscript.md)
 - [Circuit simulator](tools/circuits.md)

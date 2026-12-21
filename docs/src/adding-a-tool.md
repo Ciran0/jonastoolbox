@@ -66,8 +66,10 @@ generation of exercises, validation of answers. It must not depend on Leptos, SQ
 ## 4. Progress
 
 Implement `summarize` to turn the student's activity records into a `ProgressSummary`
-(last activity, completion %, headline metric). Optionally implement `teacher_view` for a
-detailed statistics page.
+(last activity, completion %, headline metric). Optionally implement `has_teacher_view` and
+`teacher_view` for a detailed statistics page per class; its server function starts with
+`jt_tool_api::server::class_records(TOOL_ID, class)`, which checks that the teacher owns the
+class. See `tools/typing/ui/src/teacher.rs`.
 
 ## 5. Database (only if needed)
 

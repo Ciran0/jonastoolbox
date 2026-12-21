@@ -19,7 +19,7 @@ pub mod ui;
 
 pub use error::AppError;
 pub use i18n::{Text, use_lang};
-pub use jt_core::{ActivityRecord, Lang, NewActivity, ToolId};
+pub use jt_core::{ActivityRecord, ClassId, Lang, NewActivity, ToolId, UserId};
 
 use leptos::prelude::AnyView;
 use serde::{Deserialize, Serialize};
@@ -59,6 +59,19 @@ pub trait Tool: Send + Sync + 'static {
 
     /// Turns one student's records (oldest first) into a summary for the teacher's grid.
     fn summarize(&self, records: &[ActivityRecord], lang: Lang) -> ProgressSummary;
+
+    /// Whether the tool has a detailed statistics page for teachers ([`Tool::teacher_view`]).
+    /// When true, the class progress grid links to it.
+    fn has_teacher_view(&self) -> bool {
+        false
+    }
+
+    /// The teacher's detailed statistics for one class, mounted at
+    /// `/teacher/classes/<class>/t/<id>`. Only called when [`Tool::has_teacher_view`] is true.
+    /// Its server functions must check access with `server::class_records` (teacher only).
+    fn teacher_view(&self, _class: ClassId) -> AnyView {
+        leptos::prelude::IntoAny::into_any(())
+    }
 
     /// The manifest id as a [`ToolId`].
     ///

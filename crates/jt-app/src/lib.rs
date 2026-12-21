@@ -84,6 +84,7 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/t/:tool") view=pages::tool::ToolPage/>
                     <Route path=path!("/teacher") view=pages::teacher::DashboardPage/>
                     <Route path=path!("/teacher/classes/:id") view=pages::class::ClassPage/>
+                    <Route path=path!("/teacher/classes/:id/t/:tool") view=pages::tool::TeacherToolPage/>
                 </Routes>
             </main>
         </Router>
