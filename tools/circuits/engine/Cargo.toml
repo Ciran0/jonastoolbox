@@ -1,0 +1,18 @@
+[package]
+name = "jt-circuits-engine"
+description = "Engine of the logic-circuit simulator: parts, simulation with loops, levels and their checks. Pure logic, no UI, no database."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[lints]
+workspace = true

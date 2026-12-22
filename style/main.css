@@ -315,3 +315,97 @@ kbd { font-family: var(--mono); border: 1px solid var(--border); border-bottom-w
 .gd-detail-lesson h3 { font-size: 1rem; margin: 0.8rem 0 0.2rem; }
 .gd-detail-lesson ul { margin: 0; padding-left: 1.2rem; }
 .small-button { padding: 0.3rem 0.8rem; font-size: 0.9rem; }
+
+/* Logic circuits (tool-circuits) */
+.tool-circuits { --on: #d97706; --off: #8a94a6; }
+.tool-circuits .actions { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; margin: 0.8rem 0; }
+.circuit-nav { margin: 0.4rem 0 0.8rem; }
+.circuit-goal { font-size: 1.05rem; }
+.circuit-hints { margin: 0.4rem 0; }
+.circuit-hints:empty { display: none; }
+.circuit-solved { color: #1e7a3a; font-weight: 600; font-size: 0.95rem; }
+.circuit-star { color: #b45309; font-size: 1.1rem; }
+.circuit-success { background: #e3f4e8; color: #1e5c33; padding: 0.5rem 0.9rem; border-radius: 8px; margin: 0.8rem 0; }
+.circuit-success p { margin: 0.2rem 0; }
+
+.circuit-levels { list-style: none; padding: 0; margin: 0 0 1.2rem; display: grid; gap: 0.6rem;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.circuit-level { width: 100%; height: 100%; display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.8rem; font: inherit;
+  text-align: left; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+.circuit-level:hover:not(:disabled) { border-color: var(--primary); }
+.circuit-level:disabled { background: transparent; color: var(--muted); cursor: default; }
+.circuit-level.current { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.circuit-level-number { min-width: 1.6rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.circuit-level-title { flex: 1; font-weight: 600; }
+.circuit-here { display: block; font-size: 0.78rem; font-weight: 400; color: var(--primary); }
+
+/* The board. `touch-action: none` lets a finger draw wires instead of scrolling. */
+.circuit-svg { display: block; width: 100%; aspect-ratio: 960 / 560; background: #fbfcfd; border: 1px solid var(--border);
+  border-radius: 8px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: default; }
+.circuit-svg.panning { cursor: grabbing; }
+.circuit-svg:focus { outline: none; }
+.circuit-svg:focus-visible { outline: 3px solid #9cc3ea; }
+.circuit-svg text { pointer-events: none; font-family: var(--font); fill: var(--text); }
+.circuit-dot { fill: #d5dae2; }
+.circuit-palette { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.circuit-part-button { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0.15rem; padding: 0.3rem 0.5rem;
+  font: 0.75rem var(--font); color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+.circuit-part-button:hover { border-color: var(--primary); background: var(--info-bg); }
+.circuit-part-button svg { height: 2.2rem; width: 3.6rem; }
+.circuit-tools { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.5rem; }
+.circuit-tool { font: 0.9rem var(--font); min-width: 2.1rem; padding: 0.25rem 0.6rem; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+.circuit-tool:hover:not(:disabled) { border-color: var(--primary); }
+.circuit-tool:disabled { color: #aab2bf; cursor: default; }
+.circuit-zoom { margin-left: auto; display: flex; gap: 0.35rem; }
+
+/* A signal that is on is thicker as well as coloured, for colour-blind students. */
+.circuit-wire { fill: none; stroke: var(--off); stroke-width: 2.5; }
+.circuit-wire.on { stroke: var(--on); stroke-width: 4; }
+.circuit-wire.selected { stroke: var(--primary); stroke-dasharray: 7 4; }
+.circuit-wire.drawing { stroke: var(--primary); stroke-dasharray: 5 4; }
+.circuit-target { fill: none; stroke: var(--primary); stroke-width: 2.5; }
+.circuit-lead { stroke: var(--off); stroke-width: 2.5; }
+.circuit-lead.on { stroke: var(--on); stroke-width: 4; }
+.circuit-body { fill: #e8eef6; stroke: #44546a; stroke-width: 1.8; }
+.circuit-body.open { fill: none; }
+.circuit-pin { fill: #fff; stroke: #44546a; stroke-width: 1.8; }
+.circuit-pin.on { fill: var(--on); }
+.circuit-part.selected .circuit-body, .circuit-part.selected .circuit-switch, .circuit-part.selected .circuit-lamp { stroke: var(--primary); stroke-width: 3.5; }
+.circuit-switch { fill: #eef1f5; stroke: #44546a; stroke-width: 1.8; cursor: pointer; }
+.circuit-switch.on { fill: #fcd34d; }
+.circuit-lamp { fill: #e3e7ed; stroke: #44546a; stroke-width: 1.8; }
+.circuit-lamp.on { fill: #fcd34d; stroke: var(--on); }
+.circuit-svg .circuit-name, .circuit-part-button .circuit-name { font-size: 10px; font-weight: 600; text-anchor: middle; }
+.circuit-svg .circuit-value, .circuit-part-button .circuit-value { font-size: 14px; font-weight: 700; text-anchor: middle; }
+.circuit-svg .circuit-symbol, .circuit-part-button .circuit-symbol { font-size: 20px; font-weight: 600; text-anchor: middle; }
+.circuit-pin-name { font-size: 11px; }
+.circuit-svg .circuit-label { font-size: 15px; font-weight: 600; }
+
+.circuit-table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.circuit-table th, .circuit-table td { padding: 0.2rem 0.7rem; text-align: center; border-bottom: 1px solid var(--border); color: var(--muted); }
+.circuit-table th { color: var(--text); }
+.circuit-table .one { color: var(--text); font-weight: 700; }
+.circuit-table .out { background: #f6f8fa; }
+.circuit-table .wrong { background: var(--error-bg); color: var(--danger); }
+.circuit-table .got { font-size: 0.85rem; font-weight: 400; }
+.circuit-table tr.current td { background: var(--info-bg); }
+.circuit-table .ok .mark { color: #1e7a3a; }
+.circuit-table .ko .mark { color: var(--danger); font-weight: 700; }
+.circuit-table .link-button { text-decoration: none; padding: 0 0.4rem; }
+
+.circuit-save { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; margin: 0.8rem 0; }
+.circuit-designs, .circuit-work { list-style: none; padding: 0; }
+.circuit-designs li { display: flex; gap: 1rem; padding: 0.35rem 0; border-bottom: 1px solid var(--border); }
+.circuit-designs li span { flex: 1; overflow-wrap: anywhere; }
+.circuit-work li { padding: 0.35rem 0; }
+.circuit-settings { display: flex; flex-direction: column; gap: 0.8rem; align-items: flex-start; }
+.circuit-settings label:not(.checkbox) { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 500; }
+.tool-circuits select { font: inherit; padding: 0.5rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; background: #fff; max-width: 100%; }
+.circuit-stats th, .circuit-stats td { padding-left: 0.35rem; padding-right: 0.35rem; }
+.circuit-stats .circuit-cell { text-align: center; color: var(--muted); }
+.circuit-stats .circuit-cell.complete { color: #1e7a3a; font-weight: 700; }
+.circuit-stats .circuit-cell.star { color: #b45309; }
+.circuit-stats .circuit-cell.started { color: var(--danger); }
+.circuit-stats tr.clickable { cursor: pointer; }
+.circuit-stats tr.clickable:hover, .circuit-stats tr.selected { background: var(--info-bg); }

@@ -22,6 +22,7 @@ jt-example = { workspace = true }
 jt-typing = { workspace = true }
 jt-memory = { workspace = true }
 jt-gdscript = { workspace = true }
+jt-circuits = { workspace = true }
 # @new-tool-dependency
 # Server-only
 jt-db = { workspace = true, optional = true }
@@ -40,6 +41,7 @@ ssr = [
     "jt-typing/ssr",
     "jt-memory/ssr",
     "jt-gdscript/ssr",
+    "jt-circuits/ssr",
     # @new-tool-ssr
 ]
 hydrate = [
@@ -48,6 +50,7 @@ hydrate = [
     "jt-typing/hydrate",
     "jt-memory/hydrate",
     "jt-gdscript/hydrate",
+    "jt-circuits/hydrate",
     # @new-tool-hydrate
 ]
 

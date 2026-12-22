@@ -1352,6 +1352,7 @@ name = "jt-app"
 version = "0.1.0"
 dependencies = [
  "http",
+ "jt-circuits",
  "jt-core",
  "jt-db",
  "jt-example",
@@ -1369,6 +1370,27 @@ dependencies = [
  "time",
  "tracing",
  "web-sys",
+]
+
+[[package]]
+name = "jt-circuits"
+version = "0.1.0"
+dependencies = [
+ "jt-circuits-engine",
+ "jt-core",
+ "jt-tool-api",
+ "leptos",
+ "serde",
+ "serde_json",
+ "web-sys",
+]
+
+[[package]]
+name = "jt-circuits-engine"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "serde",
 ]
 
 [[package]]

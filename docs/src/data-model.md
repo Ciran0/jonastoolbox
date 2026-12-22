@@ -57,7 +57,7 @@ audit_log                                    -- teacher actions: account created
 ```
 
 Tools that need relational state add their own tables, prefixed with the tool id, for example
-`circuits_saved_designs` or `gdscript_exercise_state`.
+`gdscript_exercise_state`. No tool needs one so far.
 
 ## Rules encoded in `jt-core`
 

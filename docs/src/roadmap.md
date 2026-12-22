@@ -10,14 +10,15 @@ teacher statistics end to end before the big engines are written.
 | **1. Accounts & classes** ✅ code | Login/logout, teacher account CLI, classes, bulk student creation, password reset, printable login cards, tool access per class, FR/EN switch, progress grid, an `example` tool proving the tool contract, `xtask new-tool` | The teacher can create a class of 25 students and print their cards in under 5 minutes |
 | **2. Typing (Dactylo)** ✅ code | Lessons for Belgian AZERTY, stats, teacher grid and student trend | A class uses it for a full lesson |
 | **3. Memory games** ✅ code | 3 games first (digit span, Corsi, n-back), adaptive staircase | Students play, teacher sees levels |
-| **4. Circuit simulator** | Editor, NAND → basic gates → adder levels, sandbox, saved designs | First 10 levels playable |
+| **4. Circuit simulator** ✅ code | Editor, NAND → basic gates → adder levels, sandbox, saved designs | First 10 levels playable |
 | **5. GDScript tutorial** ✅ code | Interpreter for the core subset, first 10 lessons with checks, visual grid exercises | A class completes the first chapter |
-| Later | Clocked circuits and CPU levels, GDScript classes/signals, more memory games, more tools | — |
+| Later | Self-running clock and CPU levels, GDScript classes/signals, more memory games, more tools | — |
 
 **Status (2026-12-22):** phases 0, 1 and 2 (Dactylo, [details](tools/typing.md)) are merged
-into `main` on [GitHub](https://github.com/Ciran0/jonastoolbox) with CI green; phases 3
+into `main` on [GitHub](https://github.com/Ciran0/jonastoolbox) with CI green; so are phases 3
 ([working memory](tools/memory.md): 8 games) and 5 ([GDScript](tools/gdscript.md):
-16 lessons, 35 exercises) are written and wait for review. The server
+16 lessons, 35 exercises). Phase 4 ([circuits](tools/circuits.md): 24 levels and a sandbox) is
+written and waits for review. The server
 exists (Hetzner CAX11, DNS at Hetzner, GitHub deploy secrets set; see the runbook's
 [current infrastructure](https://github.com/Ciran0/jonastoolbox/blob/main/deploy/RUNBOOK.md#current-infrastructure)).
 Next: first staging deployment, teacher accounts, first production release `v0.1.0`, then
