@@ -13,7 +13,7 @@ Status: **architecture and design phase**. No application code yet. See the
 | Tool | Similar to | Doc |
 |---|---|---|
 | Typing practice | TypingClub | [docs/src/tools/typing.md](docs/src/tools/typing.md) |
-| Working-memory games | n-back, digit span, Corsi blocks | [docs/src/tools/memory-games.md](docs/src/tools/memory-games.md) |
+| Working-memory trainer | n-back, digit span, Corsi blocks, operation span | [docs/src/tools/memory.md](docs/src/tools/memory.md) |
 | Interactive GDScript tutorial | Learn GDScript From Zero | [docs/src/tools/gdscript.md](docs/src/tools/gdscript.md) |
 | Logic circuit simulator | Turing Complete (the genre, not its content) | [docs/src/tools/circuits.md](docs/src/tools/circuits.md) |
 

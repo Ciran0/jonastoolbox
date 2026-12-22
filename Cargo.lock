@@ -1355,6 +1355,8 @@ dependencies = [
  "jt-core",
  "jt-db",
  "jt-example",
+ "jt-gdscript",
+ "jt-memory",
  "jt-services",
  "jt-tool-api",
  "jt-typing",
@@ -1421,6 +1423,52 @@ dependencies = [
  "jt-app",
  "leptos",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "jt-gdscript"
+version = "0.1.0"
+dependencies = [
+ "jt-core",
+ "jt-gdscript-engine",
+ "jt-tool-api",
+ "leptos",
+ "serde",
+ "serde_json",
+ "tracing",
+ "web-sys",
+]
+
+[[package]]
+name = "jt-gdscript-engine"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "jt-memory"
+version = "0.1.0"
+dependencies = [
+ "jt-core",
+ "jt-memory-engine",
+ "jt-tool-api",
+ "leptos",
+ "rand 0.8.8",
+ "serde",
+ "serde_json",
+ "tracing",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "jt-memory-engine"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
