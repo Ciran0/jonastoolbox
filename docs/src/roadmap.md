@@ -17,7 +17,7 @@ teacher statistics end to end before the big engines are written.
 **Status (2026-12-22):** phases 0, 1 and 2 (Dactylo, [details](tools/typing.md)) are merged
 into `main` on [GitHub](https://github.com/Ciran0/jonastoolbox) with CI green; phases 3
 ([working memory](tools/memory.md): 8 games) and 5 ([GDScript](tools/gdscript.md):
-14 lessons, 31 exercises) are written and wait for review. The server
+16 lessons, 35 exercises) are written and wait for review. The server
 exists (Hetzner CAX11, DNS at Hetzner, GitHub deploy secrets set; see the runbook's
 [current infrastructure](https://github.com/Ciran0/jonastoolbox/blob/main/deploy/RUNBOOK.md#current-infrastructure)).
 Next: first staging deployment, teacher accounts, first production release `v0.1.0`, then

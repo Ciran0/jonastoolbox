@@ -9,12 +9,12 @@ immediately in the browser and is checked automatically.
 `jt-gdscript` (`tools/gdscript/ui`)
 
 All lesson texts, examples and exercises are original to this project; only the general
-progression (print → calling functions → variables → … → static types) follows the usual
+progression (print → calling functions → variables → … → static types → `match` → vectors) follows the usual
 path of such courses.
 
 ## The course
 
-14 lessons, 31 exercises, in French and English (`tools/gdscript/engine/src/course.rs`):
+16 lessons, 35 exercises, in French and English (`tools/gdscript/engine/src/course.rs`):
 
 | # | Lesson (id) | Teaches | Exercises |
 |---|---|---|---|
@@ -32,6 +32,8 @@ path of such courses.
 | 12 | `arrays` | arrays, indices, `append()`, `size()` | `array-total`, `array-biggest`, `array-evens` |
 | 13 | `dictionaries` | dictionaries, `has()`, iterating keys | `count-items`, `add-item` |
 | 14 | `static-types` | `: int`, `:=`, typed functions | `fix-type`, `typed-average` |
+| 15 | `match` | `match`, several values per pattern, `_` | `weapon-damage`, `season` |
+| 16 | `vectors` | `Vector2`, `.x`/`.y`, vector arithmetic, `length()`, `distance_to()` | `position-after`, `in-range` |
 
 Lesson and exercise ids are stored in activity records: **never rename one**; add new ones.
 
@@ -143,6 +145,6 @@ latest code) is computed from these records (`ui/src/progress.rs`).
 ## Ideas for later
 
 - A corpus of programs whose output was produced with real Godot, run in CI.
-- More lessons: `match`, `Vector2`, classes and signals, a mini-game project.
+- More lessons: classes and signals, a mini-game project.
 - Visual hosts beyond the turtle (a robot on a grid, sprites).
 - Exercises written by the teacher.

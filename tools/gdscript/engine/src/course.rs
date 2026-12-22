@@ -3,7 +3,8 @@
 //! The progression follows the usual path of a first programming course in GDScript (in the
 //! spirit of GDQuest's *Learn GDScript From Zero*): printing, calling functions, variables,
 //! types, operators, writing functions, parameters and return values, conditions, loops,
-//! arrays, dictionaries, static types. All texts and exercises are original to this project.
+//! arrays, dictionaries, static types, `match`, vectors. All texts and exercises are
+//! original to this project.
 //!
 //! In texts, `backticks` mark code. Exercise and lesson ids are stored in activity
 //! records: never change them (add new ones instead).
@@ -1173,6 +1174,194 @@ pub static LESSONS: &[Lesson] = &[
                     Check::Returns {
                         call: "average(10, 20)",
                         expected: "15.0",
+                    },
+                ],
+                turtle: false,
+            },
+        ],
+    },
+    // ------------------------------------------------------------------ 15
+    Lesson {
+        id: "match",
+        title: tr("Choisir avec match", "Choosing with match"),
+        body: &[
+            Block::P(tr(
+                "Quand une même valeur doit être comparée à beaucoup de possibilités, une longue chaîne de `if`/`elif` devient difficile à lire. `match` compare une valeur à une liste de **motifs** et exécute le bloc du premier qui correspond.",
+                "When one value must be compared with many possibilities, a long chain of `if`/`elif` gets hard to read. `match` compares a value with a list of **patterns** and runs the block of the first one that fits.",
+            )),
+            Block::Code(
+                "func describe(key):\n\tmatch key:\n\t\t\"up\", \"w\":\n\t\t\treturn \"jump\"\n\t\t\"down\", \"s\":\n\t\t\treturn \"crouch\"\n\t\t_:\n\t\t\treturn \"nothing\"\n\nfunc _ready():\n\tprint(describe(\"w\"))\n\tprint(describe(\"down\"))\n\tprint(describe(\"x\"))",
+            ),
+            Block::P(tr(
+                "Un motif peut contenir plusieurs valeurs séparées par des virgules. Le motif `_` correspond à tout : on le met en dernier, comme un `else`.",
+                "A pattern can hold several values separated by commas. The `_` pattern matches anything: put it last, like an `else`.",
+            )),
+            Block::Tip(tr(
+                "Contrairement à `if`, `match` ne teste que l'égalité : pour « plus grand que 10 », il faut un `if`.",
+                "Unlike `if`, `match` only tests equality: for \u{201c}greater than 10\u{201d}, you need an `if`.",
+            )),
+        ],
+        exercises: &[
+            Exercise {
+                id: "weapon-damage",
+                title: tr("Les dégâts des armes", "Weapon damage"),
+                goal: tr(
+                    "Avec `match`, écris `damage(weapon)` qui renvoie 10 pour `\"sword\"`, 6 pour `\"bow\"`, 4 pour `\"staff\"` et 1 pour toute autre arme.",
+                    "With `match`, write `damage(weapon)` that returns 10 for `\"sword\"`, 6 for `\"bow\"`, 4 for `\"staff\"` and 1 for any other weapon.",
+                ),
+                starter: "func damage(weapon):\n\tmatch weapon:\n\t\t\"sword\":\n\t\t\treturn 10\n",
+                solution: "func damage(weapon):\n\tmatch weapon:\n\t\t\"sword\":\n\t\t\treturn 10\n\t\t\"bow\":\n\t\t\treturn 6\n\t\t\"staff\":\n\t\t\treturn 4\n\t\t_:\n\t\t\treturn 1\n",
+                hints: &[tr(
+                    "Ajoute un motif par arme, puis `_:` pour toutes les autres.",
+                    "Add one pattern per weapon, then `_:` for all the others.",
+                )],
+                checks: &[
+                    Check::Uses(Construct::Match),
+                    Check::Returns {
+                        call: "damage(\"sword\")",
+                        expected: "10",
+                    },
+                    Check::Returns {
+                        call: "damage(\"bow\")",
+                        expected: "6",
+                    },
+                    Check::Returns {
+                        call: "damage(\"staff\")",
+                        expected: "4",
+                    },
+                    Check::Returns {
+                        call: "damage(\"spoon\")",
+                        expected: "1",
+                    },
+                ],
+                turtle: false,
+            },
+            Exercise {
+                id: "season",
+                title: tr("Les saisons", "Seasons"),
+                goal: tr(
+                    "Écris `season(month)` (1 à 12) qui renvoie `\"winter\"` pour 12, 1 et 2, `\"spring\"` pour 3, 4 et 5, `\"summer\"` pour 6, 7 et 8, `\"autumn\"` pour 9, 10 et 11, et `\"?\"` pour tout autre nombre. Utilise `match` avec plusieurs valeurs par motif.",
+                    "Write `season(month)` (1 to 12) that returns `\"winter\"` for 12, 1 and 2, `\"spring\"` for 3, 4 and 5, `\"summer\"` for 6, 7 and 8, `\"autumn\"` for 9, 10 and 11, and `\"?\"` for any other number. Use `match` with several values per pattern.",
+                ),
+                starter: "func season(month):\n\treturn \"winter\"\n",
+                solution: "func season(month):\n\tmatch month:\n\t\t12, 1, 2:\n\t\t\treturn \"winter\"\n\t\t3, 4, 5:\n\t\t\treturn \"spring\"\n\t\t6, 7, 8:\n\t\t\treturn \"summer\"\n\t\t9, 10, 11:\n\t\t\treturn \"autumn\"\n\t\t_:\n\t\t\treturn \"?\"\n",
+                hints: &[tr(
+                    "Un motif comme `12, 1, 2:` correspond à chacune de ces trois valeurs.",
+                    "A pattern like `12, 1, 2:` matches each of these three values.",
+                )],
+                checks: &[
+                    Check::Uses(Construct::Match),
+                    Check::Returns {
+                        call: "season(1)",
+                        expected: "\"winter\"",
+                    },
+                    Check::Returns {
+                        call: "season(4)",
+                        expected: "\"spring\"",
+                    },
+                    Check::Returns {
+                        call: "season(8)",
+                        expected: "\"summer\"",
+                    },
+                    Check::Returns {
+                        call: "season(11)",
+                        expected: "\"autumn\"",
+                    },
+                    Check::Returns {
+                        call: "season(13)",
+                        expected: "\"?\"",
+                    },
+                ],
+                turtle: false,
+            },
+        ],
+    },
+    // ------------------------------------------------------------------ 16
+    Lesson {
+        id: "vectors",
+        title: tr("Positions et vecteurs", "Positions and vectors"),
+        body: &[
+            Block::P(tr(
+                "Dans un jeu 2D, une position a deux nombres : *x* (vers la droite) et *y* (vers le bas). Godot les range dans un `Vector2`. On crée un vecteur avec `Vector2(x, y)` et on lit ses parties avec `.x` et `.y`.",
+                "In a 2D game, a position has two numbers: *x* (to the right) and *y* (downward). Godot stores them in a `Vector2`. Create a vector with `Vector2(x, y)` and read its parts with `.x` and `.y`.",
+            )),
+            Block::Code(
+                "func _ready():\n\tvar position = Vector2(100, 50)\n\tvar velocity = Vector2(3, -1)\n\tposition += velocity\n\tprint(position)\n\tprint(position.x)\n\tprint(velocity * 2)",
+            ),
+            Block::P(tr(
+                "On additionne deux vecteurs partie par partie : c'est ainsi qu'on déplace un personnage de sa vitesse à chaque image. Multiplier un vecteur par un nombre l'allonge. `length()` donne sa longueur et `a.distance_to(b)` la distance entre deux positions.",
+                "Two vectors are added part by part: that is how a character moves by its velocity every frame. Multiplying a vector by a number stretches it. `length()` gives its length and `a.distance_to(b)` the distance between two positions.",
+            )),
+            Block::Code(
+                "func _ready():\n\tvar player = Vector2(0, 0)\n\tvar coin = Vector2(3, 4)\n\tprint(player.distance_to(coin))\n\tprint(coin.length())",
+            ),
+            Block::Tip(tr(
+                "Dans Godot, chaque nœud 2D a une propriété `position` de type `Vector2` : tout ce que tu apprends ici sert directement dans tes jeux.",
+                "In Godot, every 2D node has a `position` property of type `Vector2`: everything you learn here is used directly in your games.",
+            )),
+        ],
+        exercises: &[
+            Exercise {
+                id: "position-after",
+                title: tr("Où sera le vaisseau ?", "Where will the ship be?"),
+                goal: tr(
+                    "Écris `position_after(start, velocity, steps)` qui renvoie la position d'un vaisseau parti de `start`, qui avance de `velocity` à chaque pas, après `steps` pas.",
+                    "Write `position_after(start, velocity, steps)` that returns the position of a ship that left `start` and moves by `velocity` at each step, after `steps` steps.",
+                ),
+                starter: "func position_after(start, velocity, steps):\n\treturn start\n",
+                solution: "func position_after(start, velocity, steps):\n\treturn start + velocity * steps\n",
+                hints: &[
+                    tr(
+                        "Après un pas : `start + velocity`. Après deux pas : `start + velocity + velocity`…",
+                        "After one step: `start + velocity`. After two steps: `start + velocity + velocity`…",
+                    ),
+                    tr(
+                        "Multiplie la vitesse par le nombre de pas.",
+                        "Multiply the velocity by the number of steps.",
+                    ),
+                ],
+                checks: &[
+                    Check::Returns {
+                        call: "position_after(Vector2(0, 0), Vector2(2, 1), 3)",
+                        expected: "Vector2(6, 3)",
+                    },
+                    Check::Returns {
+                        call: "position_after(Vector2(10, 10), Vector2(-1, 5), 4)",
+                        expected: "Vector2(6, 30)",
+                    },
+                    Check::Returns {
+                        call: "position_after(Vector2(7, 8), Vector2(1, 1), 0)",
+                        expected: "Vector2(7, 8)",
+                    },
+                ],
+                turtle: false,
+            },
+            Exercise {
+                id: "in-range",
+                title: tr("À portée ?", "In range?"),
+                goal: tr(
+                    "Écris `can_hit(player, enemy, reach)` qui renvoie `true` si l'ennemi est à une distance inférieure ou égale à `reach` du joueur, sinon `false`.",
+                    "Write `can_hit(player, enemy, reach)` that returns `true` if the enemy is at a distance less than or equal to `reach` from the player, otherwise `false`.",
+                ),
+                starter: "func can_hit(player, enemy, reach):\n\treturn player.x - enemy.x <= reach\n",
+                solution: "func can_hit(player, enemy, reach):\n\treturn player.distance_to(enemy) <= reach\n",
+                hints: &[tr(
+                    "Comparer seulement les *x* ne suffit pas : utilise `player.distance_to(enemy)`.",
+                    "Comparing only the *x* values is not enough: use `player.distance_to(enemy)`.",
+                )],
+                checks: &[
+                    Check::Uses(Construct::Method("distance_to")),
+                    Check::Returns {
+                        call: "can_hit(Vector2(0, 0), Vector2(3, 4), 5)",
+                        expected: "true",
+                    },
+                    Check::Returns {
+                        call: "can_hit(Vector2(0, 0), Vector2(3, 4), 4.9)",
+                        expected: "false",
+                    },
+                    Check::Returns {
+                        call: "can_hit(Vector2(10, 0), Vector2(0, 0), 3)",
+                        expected: "false",
                     },
                 ],
                 turtle: false,
