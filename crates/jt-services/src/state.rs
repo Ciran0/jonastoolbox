@@ -24,7 +24,7 @@ pub struct AppState {
 
 impl AppState {
     /// Creates the state with the default login limits
-    /// (5 failures per username / 30 per address in 15 minutes).
+    /// (5 failures per username / 100 per address in 15 minutes).
     pub fn new(
         db: Db,
         environment: Environment,
@@ -41,7 +41,9 @@ impl AppState {
                 window_secs: 15 * 60,
             }))),
             client_throttle: Arc::new(Mutex::new(LoginThrottle::new(Limit {
-                max_failures: 30,
+                // A whole school shares one address: leave room for a class mistyping its
+                // first passwords. The limit per username is what stops guessing.
+                max_failures: 100,
                 window_secs: 15 * 60,
             }))),
         }

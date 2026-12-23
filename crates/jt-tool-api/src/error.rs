@@ -102,6 +102,14 @@ fn invalid_message(code: &str, lang: Lang) -> String {
             "Le mot de passe doit contenir au moins 8 caractères.",
             "The password must be at least 8 characters long.",
         ),
+        "password_too_long" => (
+            "Ce mot de passe est trop long.",
+            "This password is too long.",
+        ),
+        "password_too_common" => (
+            "Ce mot de passe est trop facile à deviner.",
+            "This password is too easy to guess.",
+        ),
         "password_equals_username" => (
             "Le mot de passe ne peut pas être ton nom d'utilisateur.",
             "The password cannot be your username.",

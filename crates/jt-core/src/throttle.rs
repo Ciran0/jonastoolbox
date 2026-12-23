@@ -6,6 +6,9 @@
 
 use std::collections::HashMap;
 
+/// Above this many keys, expired ones are dropped, so made-up usernames cannot fill memory.
+const MAX_KEYS: usize = 10_000;
+
 /// Limits for one kind of key.
 #[derive(Debug, Clone, Copy)]
 pub struct Limit {
@@ -42,7 +45,20 @@ impl LoginThrottle {
     /// Records a failed attempt for `key` at `now`.
     pub fn record_failure(&mut self, key: &str, now: i64) {
         self.prune(key, now);
+        if self.failures.len() >= MAX_KEYS {
+            let window = self.limit.window_secs;
+            self.failures
+                .retain(|_, times| times.iter().any(|&t| now - t < window));
+        }
         self.failures.entry(key.to_string()).or_default().push(now);
+    }
+
+    /// Takes back one failure of `key`: attempts are counted before the password is checked
+    /// (so parallel guesses cannot slip past the limit), and given back when it was right.
+    pub fn forgive_one(&mut self, key: &str) {
+        if let Some(times) = self.failures.get_mut(key) {
+            times.pop();
+        }
     }
 
     /// Forgets the failures of `key` (after a successful login).
@@ -89,6 +105,27 @@ mod tests {
         }
         assert!(t.is_blocked("lea", 59));
         assert!(!t.is_blocked("lea", 61));
+    }
+
+    #[test]
+    fn a_forgiven_attempt_does_not_count() {
+        let mut t = LoginThrottle::new(LIMIT);
+        for i in 0..10 {
+            t.record_failure("school", i);
+            t.forgive_one("school");
+        }
+        assert!(!t.is_blocked("school", 10));
+        t.forgive_one("unknown");
+    }
+
+    #[test]
+    fn expired_keys_are_dropped_when_there_are_many() {
+        let mut t = LoginThrottle::new(LIMIT);
+        for i in 0..MAX_KEYS {
+            t.record_failure(&format!("u{i}"), 0);
+        }
+        t.record_failure("late", 1_000);
+        assert_eq!(t.failures.len(), 1);
     }
 
     #[test]

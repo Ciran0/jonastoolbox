@@ -195,3 +195,21 @@ async fn class_settings_reach_its_students_only() {
     );
     refused(tools::my_settings(s, &w.outsider, &typing).await);
 }
+
+#[tokio::test]
+async fn a_script_cannot_fill_the_disk_with_records() {
+    let w = world().await;
+    let record = jt_core::NewActivity {
+        kind: "k".into(),
+        payload: serde_json::json!({}),
+        score: None,
+        duration_ms: None,
+    };
+    let typing = tool("typing");
+    let save = |at| tools::record_activity(&w.state, &w.student, &typing, &record, at);
+    for _ in 0..tools::MAX_RECORDS_PER_HOUR {
+        save(NOW).await.unwrap();
+    }
+    assert_eq!(save(NOW).await.unwrap_err(), ServiceError::TooManyAttempts);
+    save(NOW + 3601).await.unwrap();
+}

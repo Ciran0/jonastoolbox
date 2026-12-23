@@ -10,6 +10,40 @@ use rand::seq::SliceRandom;
 /// Minimum length of a password chosen by a user.
 pub const MIN_PASSWORD_LEN: usize = 8;
 
+/// Maximum length of a password, in bytes.
+pub const MAX_PASSWORD_LEN: usize = 200;
+
+/// The first guesses of any classmate (lowercase). Not a complete list: login throttling
+/// does the rest.
+const COMMON: &[&str] = &[
+    "motdepasse",
+    "mot de passe",
+    "password",
+    "password1",
+    "azertyui",
+    "azertyuiop",
+    "azerty123",
+    "qwertyui",
+    "qwertyuiop",
+    "qwerty123",
+    "12345678",
+    "123456789",
+    "1234567890",
+    "87654321",
+    "abcdefgh",
+    "abcd1234",
+    "jonastoolbox",
+    "minecraft",
+    "fortnite",
+    "iloveyou",
+    "jetaime1",
+    "football",
+    "pokemon1",
+    "bonjour1",
+    "anderlecht",
+    "standard",
+];
+
 /// Short, common French words without accents or ambiguous letters.
 const WORDS: &[&str] = &[
     "arbre", "avion", "balle", "banc", "bateau", "bille", "bleu", "bois", "bol", "bonbon", "botte",
@@ -37,6 +71,12 @@ pub enum PasswordPolicyError {
     /// Shorter than [`MIN_PASSWORD_LEN`] characters.
     #[error("password too short")]
     TooShort,
+    /// Longer than [`MAX_PASSWORD_LEN`] bytes.
+    #[error("password too long")]
+    TooLong,
+    /// Among the first guesses anyone would try, or one character repeated.
+    #[error("password too common")]
+    TooCommon,
     /// Same as the username.
     #[error("password equals username")]
     EqualsUsername,
@@ -49,6 +89,15 @@ pub fn check_password_policy(password: &str, username: &str) -> Result<(), Passw
     }
     if password.eq_ignore_ascii_case(username) {
         return Err(PasswordPolicyError::EqualsUsername);
+    }
+    if password.len() > MAX_PASSWORD_LEN {
+        return Err(PasswordPolicyError::TooLong);
+    }
+    let first = password.chars().next();
+    if COMMON.contains(&password.to_lowercase().as_str())
+        || password.chars().all(|c| Some(c) == first)
+    {
+        return Err(PasswordPolicyError::TooCommon);
     }
     Ok(())
 }
@@ -97,6 +146,16 @@ mod tests {
         assert_eq!(
             check_password_policy("lea.dupont", "Lea.Dupont"),
             Err(PasswordPolicyError::EqualsUsername)
+        );
+        for pw in ["12345678", "MotDePasse", "aaaaaaaaaa"] {
+            assert_eq!(
+                check_password_policy(pw, "lea"),
+                Err(PasswordPolicyError::TooCommon)
+            );
+        }
+        assert_eq!(
+            check_password_policy(&"ab".repeat(101), "lea"),
+            Err(PasswordPolicyError::TooLong)
         );
         assert_eq!(check_password_policy("correct-horse", "lea"), Ok(()));
     }
