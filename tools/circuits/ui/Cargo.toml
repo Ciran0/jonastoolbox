@@ -1,0 +1,27 @@
+[package]
+name = "jt-circuits"
+description = "Logic-circuit simulator: a board where students wire gates, automatically checked levels, a sandbox, teacher settings and statistics."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+jt-core = { workspace = true }
+jt-tool-api = { workspace = true }
+jt-circuits-engine = { workspace = true }
+leptos = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# The board's pointer and keyboard handling. Only called in the browser, but event handlers
+# are compiled on both sides, so the types are needed everywhere.
+web-sys = { workspace = true, features = ["DomRect", "Element", "KeyboardEvent", "PointerEvent", "SvgElement", "SvgsvgElement", "Window"] }
+
+[features]
+ssr = ["leptos/ssr", "jt-tool-api/ssr"]
+hydrate = ["leptos/hydrate", "jt-tool-api/hydrate"]
+
+[lints]
+workspace = true

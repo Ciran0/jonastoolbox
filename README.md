@@ -5,8 +5,8 @@ Students sign in with an account I create for them and see only the tools their 
 allowed to use. I manage classes, accounts and tool access, and follow each student's
 progress.
 
-Status: **architecture and design phase**. No application code yet. See the
-[roadmap](docs/src/roadmap.md).
+Status: the platform and the four tools below are written; see the
+[roadmap](docs/src/roadmap.md) for what is deployed and what comes next.
 
 ## First tools
 

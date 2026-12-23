@@ -187,8 +187,7 @@ Tools record what students do in two complementary ways:
   `(user, tool, kind, payload JSON, score, duration, time)`. The payload is a typed Rust struct
   serialized with serde, with a schema version so it can evolve. This is enough for most
   statistics and needs no new table.
-- **Tool tables** (only when needed): relational state such as a student's saved circuits or
-  unlocked lessons, created by migrations named after the tool.
+- **Tool tables** (only when needed): relational state that activity records cannot express, created by migrations named after the tool.
 
 The teacher dashboard asks each tool to `summarize` records into a common `ProgressSummary`
 (last activity, completion percentage, one headline metric with a label such as "32 WPM"), so
