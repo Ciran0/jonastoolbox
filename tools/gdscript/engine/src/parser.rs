@@ -12,22 +12,30 @@ use crate::lexer::{Kw, Span, Tok, Token, lex};
 /// Parses a whole script.
 pub fn parse(source: &str) -> Result<Script, Diagnostic> {
     let tokens = lex(source)?;
-    Parser { tokens, pos: 0 }.script()
+    Parser::new(tokens).script()
 }
 
 /// Parses a single expression (used by exercise checks, e.g. `add(2, 3)`).
 pub fn parse_expression(source: &str) -> Result<Expr, Diagnostic> {
     let tokens = lex(source)?;
-    let mut p = Parser { tokens, pos: 0 };
+    let mut p = Parser::new(tokens);
     let e = p.expr()?;
     p.skip_newlines();
     p.expect_tok(&Tok::Eof, "fin")?;
     Ok(e)
 }
 
+/// Deepest nesting of brackets, `not`, signs and conditional expressions. The parser and
+/// the interpreter are recursive: without a limit, ten thousand `(` overflow the stack.
+const MAX_NESTING: u32 = 60;
+/// Most operators, calls and indexings in one statement.
+const MAX_OPERATORS: u32 = 500;
+
 struct Parser {
     tokens: Vec<Token>,
     pos: usize,
+    nesting: u32,
+    operators: u32,
 }
 
 type R<T> = Result<T, Diagnostic>;
@@ -49,6 +57,41 @@ fn describe(tok: &Tok) -> String {
 }
 
 impl Parser {
+    fn new(tokens: Vec<Token>) -> Self {
+        Self {
+            tokens,
+            pos: 0,
+            nesting: 0,
+            operators: 0,
+        }
+    }
+
+    /// Parses something nested one level deeper, within [`MAX_NESTING`].
+    fn nested(&mut self, parse: fn(&mut Self) -> R<Expr>) -> R<Expr> {
+        if self.nesting >= MAX_NESTING {
+            return Err(Diagnostic::new(
+                ErrorKind::ExpressionTooComplex,
+                self.span(),
+            ));
+        }
+        self.nesting += 1;
+        let e = parse(self);
+        self.nesting -= 1;
+        e
+    }
+
+    /// Counts an operator, within [`MAX_OPERATORS`].
+    fn count_operator(&mut self) -> R<()> {
+        self.operators += 1;
+        if self.operators > MAX_OPERATORS {
+            return Err(Diagnostic::new(
+                ErrorKind::ExpressionTooComplex,
+                self.span(),
+            ));
+        }
+        Ok(())
+    }
+
     fn peek(&self) -> &Tok {
         &self.tokens[self.pos.min(self.tokens.len() - 1)].tok
     }
@@ -214,6 +257,7 @@ impl Parser {
     }
 
     fn var_decl(&mut self) -> R<VarDecl> {
+        self.operators = 0;
         let constant = self.advance().tok == Tok::Kw(Kw::Const);
         let (name, span) = self.ident("nom")?;
         let mut ty = None;
@@ -320,6 +364,7 @@ impl Parser {
     }
 
     fn statement(&mut self) -> R<Stmt> {
+        self.operators = 0;
         let start = self.span();
         match self.peek().clone() {
             Tok::Kw(Kw::If) => {
@@ -430,6 +475,7 @@ impl Parser {
 
     /// A statement that fits on one line (no block).
     fn simple_statement(&mut self) -> R<Stmt> {
+        self.operators = 0;
         let start = self.span();
         let kind = match self.peek().clone() {
             Tok::Kw(Kw::Var) | Tok::Kw(Kw::Const) => StmtKind::Var(self.var_decl()?),
@@ -505,6 +551,10 @@ impl Parser {
     // ------------------------------------------------------------------ expressions
 
     fn expr(&mut self) -> R<Expr> {
+        self.nested(Self::conditional)
+    }
+
+    fn conditional(&mut self) -> R<Expr> {
         let then = self.or()?;
         if self.is_kw(Kw::If) {
             self.advance();
@@ -526,19 +576,20 @@ impl Parser {
         Ok(then)
     }
 
-    fn binary(op: BinOp, l: Expr, r: Expr) -> Expr {
+    fn binary(&mut self, op: BinOp, l: Expr, r: Expr) -> R<Expr> {
+        self.count_operator()?;
         let span = l.span.to(r.span);
-        Expr {
+        Ok(Expr {
             kind: ExprKind::Binary(op, Box::new(l), Box::new(r)),
             span,
-        }
+        })
     }
 
     fn or(&mut self) -> R<Expr> {
         let mut l = self.and()?;
         while self.eat_kw(Kw::Or) || self.eat_punct("||") {
             let r = self.and()?;
-            l = Self::binary(BinOp::Or, l, r);
+            l = self.binary(BinOp::Or, l, r)?;
         }
         Ok(l)
     }
@@ -547,7 +598,7 @@ impl Parser {
         let mut l = self.not()?;
         while self.eat_kw(Kw::And) || self.eat_punct("&&") {
             let r = self.not()?;
-            l = Self::binary(BinOp::And, l, r);
+            l = self.binary(BinOp::And, l, r)?;
         }
         Ok(l)
     }
@@ -555,7 +606,7 @@ impl Parser {
     fn not(&mut self) -> R<Expr> {
         let start = self.span();
         if self.eat_kw(Kw::Not) || self.eat_punct("!") {
-            let e = self.not()?;
+            let e = self.nested(Self::not)?;
             let span = start.to(e.span);
             return Ok(Expr {
                 kind: ExprKind::Unary(UnOp::Not, Box::new(e)),
@@ -570,12 +621,12 @@ impl Parser {
         loop {
             if self.eat_kw(Kw::In) {
                 let r = self.comparison()?;
-                l = Self::binary(BinOp::In, l, r);
+                l = self.binary(BinOp::In, l, r)?;
             } else if self.is_kw(Kw::Not) && *self.peek_at(1) == Tok::Kw(Kw::In) {
                 self.advance();
                 self.advance();
                 let r = self.comparison()?;
-                l = Self::binary(BinOp::NotIn, l, r);
+                l = self.binary(BinOp::NotIn, l, r)?;
             } else {
                 return Ok(l);
             }
@@ -596,7 +647,7 @@ impl Parser {
             };
             self.advance();
             let r = self.additive()?;
-            l = Self::binary(op, l, r);
+            l = self.binary(op, l, r)?;
         }
     }
 
@@ -610,7 +661,7 @@ impl Parser {
             };
             self.advance();
             let r = self.multiplicative()?;
-            l = Self::binary(op, l, r);
+            l = self.binary(op, l, r)?;
         }
     }
 
@@ -625,7 +676,7 @@ impl Parser {
             };
             self.advance();
             let r = self.unary()?;
-            l = Self::binary(op, l, r);
+            l = self.binary(op, l, r)?;
         }
     }
 
@@ -638,7 +689,7 @@ impl Parser {
         } else {
             return self.power();
         };
-        let e = self.unary()?;
+        let e = self.nested(Self::unary)?;
         let span = start.to(e.span);
         Ok(Expr {
             kind: ExprKind::Unary(op, Box::new(e)),
@@ -650,8 +701,8 @@ impl Parser {
         let base = self.postfix()?;
         if self.eat_punct("**") {
             // Right-associative and tighter than unary minus: -2 ** 2 == -4.
-            let exp = self.unary()?;
-            return Ok(Self::binary(BinOp::Pow, base, exp));
+            let exp = self.nested(Self::unary)?;
+            return self.binary(BinOp::Pow, base, exp);
         }
         Ok(base)
     }
@@ -671,6 +722,9 @@ impl Parser {
     fn postfix(&mut self) -> R<Expr> {
         let mut e = self.primary()?;
         loop {
+            if self.is_punct("(") || self.is_punct("[") || self.is_punct(".") {
+                self.count_operator()?;
+            }
             if self.eat_punct("(") {
                 let ExprKind::Ident(name) = &e.kind else {
                     return Err(Diagnostic::new(

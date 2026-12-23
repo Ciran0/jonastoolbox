@@ -162,6 +162,10 @@ pub enum ErrorKind {
     TooManySteps,
     /// Too deep recursion.
     StackOverflow,
+    /// The program handled too much data (see [`crate::meter`]).
+    TooMuchMemory,
+    /// An expression with too many levels or operators.
+    ExpressionTooComplex,
     /// Any other error, with its message.
     Other(String),
 }
@@ -184,6 +188,7 @@ impl ErrorKind {
                 | ErrorKind::NotIterable(_)
                 | ErrorKind::TooManySteps
                 | ErrorKind::StackOverflow
+                | ErrorKind::TooMuchMemory
                 | ErrorKind::Other(_)
         )
     }
@@ -344,6 +349,14 @@ impl ErrorKind {
             ErrorKind::StackOverflow => t(
                 "trop d'appels de fonctions imbriqués : une fonction s'appelle-t-elle sans fin ?".into(),
                 "stack overflow: does a function call itself endlessly?".into(),
+            ),
+            ErrorKind::TooMuchMemory => t(
+                "le programme manipule trop de données : un texte ou un tableau grandit-il sans fin ?".into(),
+                "the program handles too much data: does a string or an array grow endlessly?".into(),
+            ),
+            ErrorKind::ExpressionTooComplex => t(
+                "cette expression est trop longue : découpe-la en plusieurs lignes".into(),
+                "this expression is too long: split it into several lines".into(),
             ),
             ErrorKind::Other(msg) => msg.clone(),
         }

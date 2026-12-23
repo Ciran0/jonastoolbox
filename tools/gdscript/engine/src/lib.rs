@@ -5,7 +5,7 @@
 //! `while`, `for`, `match`, arrays, dictionaries, `Vector2`, strings and the usual
 //! built-in functions. It runs in the browser (WebAssembly, instant feedback) and on the
 //! server (re-checking a submitted exercise), so it is pure and deterministic: no clock,
-//! seeded random numbers, a step budget against endless loops.
+//! seeded random numbers, a step budget against endless loops and a memory limit ([`meter`]).
 //!
 //! Pipeline: [`lexer`] → [`parser`] (AST in [`ast`]) → [`analyze`] (static checks with
 //! friendly messages) → [`interp`] (running), with [`turtle`] as a drawing host.
@@ -21,6 +21,7 @@ pub mod course;
 pub mod error;
 pub mod interp;
 pub mod lexer;
+pub mod meter;
 pub mod parser;
 pub mod turtle;
 pub mod value;
