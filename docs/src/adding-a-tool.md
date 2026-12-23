@@ -39,8 +39,8 @@ generation of exercises, validation of answers. It must not depend on Leptos, SQ
 
 ## 3. Write the UI
 
-- Pages in `pages.rs`, using shared components from `jt-tool-api::ui` (buttons, cards,
-  progress bars, keyboard-friendly layouts) for a consistent look.
+- Pages in `pages.rs`, using shared components from `jt-tool-api::ui` (cards, error
+  boxes, progress bars) for a consistent look.
 - Server functions in `api.rs`. **Each one starts with the guard**:
 
   ```rust
@@ -89,7 +89,8 @@ class. See `tools/typing/ui/src/teacher.rs`.
 
 Most tools only need activity records. If the tool needs its own tables:
 
-1. `sqlx migrate add flashcards_create_decks` (name starts with the tool id).
+1. Add `migrations/<date><number>_flashcards_create_decks.sql` (like the existing ones; the
+   name starts with the tool id).
 2. Add a module `crates/jt-db/src/tools/flashcards.rs` with the queries.
 3. Expose it to the tool through `jt-tool-api`'s context.
 
@@ -97,6 +98,9 @@ Most tools only need activity records. If the tool needs its own tables:
 
 - [ ] Engine has unit tests (and property tests where there are invariants).
 - [ ] Every server function calls `require_tool_access` first.
+- [ ] Input from the browser has a maximum size and a bounded cost on the server; work that can
+      take more than a few milliseconds goes through `jt_tool_api::server::run_heavy`.
+- [ ] Colours come from the theme ([Look and theme](architecture.md#look-and-theme)).
 - [ ] Public items have doc comments; the tool's book page describes scope and statistics.
 - [ ] Strings go through i18n.
 - [ ] `cargo xtask ci` passes locally.

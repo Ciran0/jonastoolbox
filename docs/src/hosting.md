@@ -36,11 +36,11 @@ works if the IT department allows Docker and opening ports 80/443.
 |---|---|---|---|
 | **local** | the development PC, `cargo leptos watch` | continuously (hot reload) | `data/dev.sqlite`, seeded with fake data |
 | **dev** | `dev.jonastoolbox.be` | manually, any branch (*Run workflow* on `deploy-dev`) | fake data, may be reset at any time |
-| **staging** | `staging.jonastoolbox.be` | automatically, every merge to `main` | fake data; restored copies of production backups for restore tests only |
+| **staging** | `staging.jonastoolbox.be` | automatically, every merge to `main` | fake data only |
 | **production** | `jonastoolbox.be` | on a version tag `vX.Y.Z` | real students |
 
 All three hosted environments run on the same VPS as separate containers with separate
-databases and secrets. The image deployed to production is the exact image tested on staging.
+databases, networks and settings. The image deployed to production is the exact image tested on staging.
 `dev` and `staging` show a coloured banner with the environment name and are excluded from
 search engines; they never contain real student data.
 
@@ -50,10 +50,10 @@ search engines; they never contain real student data.
 /srv/jonastoolbox/
 ├── docker-compose.yml   # services: caddy, app-prod, app-staging, app-dev
 ├── Caddyfile            # jonastoolbox.be → app-prod, staging.… → app-staging, dev.… → app-dev
-├── env/prod.env         # secrets per environment (not in git)
+├── env/prod.env         # settings per environment (not in git)
 ├── env/staging.env
 ├── env/dev.env
-├── data/prod/           # prod.sqlite (+ WAL files), mounted into app-prod only
+├── data/prod/           # jonastoolbox.sqlite (+ WAL files), mounted into app-prod only
 ├── data/staging/
 ├── data/dev/
 ├── backups/             # latest consistent copy of prod (uploaded by rustic)
@@ -105,15 +105,16 @@ permission prompts. Rules for it:
   `deploy` user, which has no access to the off-site repository).
 - **Status (2026-12-21)**: off-site backups are not set up yet; they must be before real
   student data goes on the site (runbook section 6).
-- **Restore test** every term: restore the latest backup into staging and check it starts.
+- **Restore test** every term: restore the latest backup into a temporary folder, check the
+  file and start the app on it without any network (runbook). Real data never goes to staging.
   A backup that has never been restored is not a backup.
 
 ## Monitoring
 
 - Docker restarts the app if it crashes; the deploy job checks `/health`.
-- An external uptime check (e.g. a free uptime monitoring service, or a scheduled GitHub
-  Action calling `/health`) sends an email if the site is down.
-- Logs: `docker compose logs app`, JSON lines, rotated, kept 14 days.
+- **To do** once production runs: an external uptime check (a free monitoring service, or a
+  scheduled GitHub Action calling `/health`) that sends an email if the site is down.
+- Logs: `docker compose logs app-prod`, JSON lines, rotated by size (14 files of 10 MB).
 
 ## Local development
 

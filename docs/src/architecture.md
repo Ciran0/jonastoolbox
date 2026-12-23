@@ -19,14 +19,14 @@ code also runs in the browser, compiled to WebAssembly.
  └───────────────┬──────────────┘
  ┌───────────────▼──────────────────────────────┐
  │ jt-server (Axum)                              │
- │  - session + auth middleware                  │
+ │  - page guard, origin check, size limit, CSP  │
  │  - Leptos SSR and server functions            │
  │  - tool access guard                          │
- │  - static assets (WASM, CSS, fonts)           │
+ │  - static assets (WASM, CSS)                  │
  └───────────────┬──────────────────────────────┘
                  │ SQLx
  ┌───────────────▼──────────────┐      nightly encrypted backup
- │ SQLite database (one file)   │ ───────────────────────────► EU object storage
+ │ SQLite database (one file)   │ ───────────────────────────► EU off-site storage
  └──────────────────────────────┘
 ```
 
@@ -70,11 +70,11 @@ jonastoolbox/
 │   │   └── ui/                # crate jt-typing: Leptos pages, server functions, stats view
 │   ├── memory/{engine,ui}
 │   ├── gdscript/{engine,ui}
-│   └── circuits/{engine,ui}
+│   ├── circuits/{engine,ui}
+│   └── example/{engine,ui}    # small quiz, copied by `cargo xtask new-tool`
 ├── migrations/                # SQL migrations, embedded in the binary, run at startup
-├── content/                   # lesson/level data files (TOML/Markdown), per tool
 ├── xtask/                     # `cargo xtask new-tool <name>` and other dev automation
-├── e2e/                       # end-to-end browser tests (Playwright)
+├── e2e/                       # end-to-end browser tests (planned, empty for now)
 ├── docs/                      # this book
 ├── Dockerfile                 # production image (built by GitHub Actions)
 ├── deploy/                    # docker-compose.yml, Caddyfile, deploy/backup scripts, RUNBOOK
@@ -121,22 +121,21 @@ bundle never contains SQL, password hashing or session code.
 ```rust
 /// Static description of a tool, shown in menus and the teacher's access settings.
 pub struct ToolManifest {
-    pub id: ToolId,                 // stable string id, e.g. "typing"; stored in the database
-    pub name: &'static str,         // display name
-    pub description: &'static str,
-    pub icon: &'static str,         // path to an SVG in the public assets
-    pub settings_schema: Option<SettingsSchema>, // per-class options the teacher can change
+    pub id: &'static str,           // stable id, e.g. "typing"; stored in the database
+    pub name: Text,                 // display name, in French and English
+    pub description: Text,
+    pub icon: &'static str,         // an emoji
 }
 
 /// Everything the app shell needs from a tool.
 pub trait Tool: Send + Sync + 'static {
     fn manifest(&self) -> &'static ToolManifest;
 
-    /// The student-facing page, mounted at `/t/<id>/*`. The tool handles its own sub-routes.
+    /// The student-facing page, mounted at `/t/<id>`.
     fn student_view(&self) -> AnyView;
 
     /// Headline numbers for the teacher's class overview grid (one cell per student).
-    fn summarize(&self, records: &[ActivityRecord]) -> ProgressSummary;
+    fn summarize(&self, records: &[ActivityRecord], lang: Lang) -> ProgressSummary;
 
     /// Optional detailed statistics page for one class, at /teacher/classes/<id>/t/<tool>.
     fn has_teacher_view(&self) -> bool { false }
@@ -154,8 +153,8 @@ pub fn all_tools() -> &'static [&'static dyn Tool] {
 ```
 
 From the registry the shell builds automatically: the student's tool menu (filtered by class
-access), the `/t/<id>` routes, the teacher's per-class access checkboxes and settings forms,
-and the progress overview grid. Details and a step-by-step guide: [Adding a tool](adding-a-tool.md).
+access), the `/t/<id>` routes, the teacher's per-class access checkboxes and the progress
+overview grid. A tool's own teacher page holds its settings and detailed statistics. Details and a step-by-step guide: [Adding a tool](adding-a-tool.md).
 
 ## Access control
 
@@ -199,16 +198,29 @@ only). Dactylo's class statistics are the first example.
 ## Front-end structure
 
 - Routing with `leptos_router`. Main areas: `/login`, `/` (student home: tool tiles),
-  `/t/<tool>/…` (tools), `/teacher/…` (dashboard, classes, students, tool access, statistics).
-- Styling: plain CSS with custom properties (one theme file), no CSS framework, assets served
-  by the app itself (no third-party CDN, see [privacy](security-privacy.md)).
+  `/t/<tool>` (tools), `/teacher/…` (dashboard, classes, students, tool access, statistics).
+- Styling: plain CSS in one file, no CSS framework, assets served by the app itself (no
+  third-party CDN, see [privacy](security-privacy.md)). See [Look and theme](#look-and-theme).
 - Canvas-heavy tools (circuits, some memory games) use SVG first, `<canvas>` via `web-sys`
   only if performance requires it.
-- Route-level code splitting (Leptos lazy routes) keeps the first page light: a student who
-  only types does not download the GDScript interpreter.
+- The browser downloads one WASM bundle with every tool, then keeps it in its cache. If it
+  becomes too heavy, Leptos' lazy routes can split it per tool.
 - UI text goes through typed translation structs (`jt-app/src/i18n`) from day one: French by
   default, English through a switch in the header (stored in a cookie). A missing translation
   is a compile error. Tools define their own translation structs the same way.
+
+### Look and theme
+
+`style/main.css` starts with the theme: dark surfaces, pastel green accent. Rules:
+
+- Every colour is a custom property of `:root` (`--surface`, `--text`, `--primary`, `--ok`,
+  `--danger`…). Other rules never contain a literal colour; a colour only one tool needs is a
+  property at the top of that tool's section. A light theme would only redefine the properties.
+- Text on `--primary` uses `--on-primary` (dark).
+- Colour is never the only sign: a lit wire is also thicker, a wrong answer also has a mark.
+- Printed pages (login cards) are black on white, whatever the theme.
+- Each tool has its own section, and its class names start with prefixes no other tool uses
+  (`circuit-`, `gd-`, `memory-`…).
 
 ### The resource rule (hydration)
 
@@ -234,8 +246,8 @@ document them.
 
 ## Logging and errors
 
-- `tracing` for structured logs (JSON in production, pretty in development), with a request
-  id per HTTP request.
+- `tracing` for structured logs (JSON on the servers, readable text in development). Logs hold
+  numeric user ids, never names.
 - `thiserror` for typed errors in libraries; one `AppError` type at the server boundary that
   maps to HTTP status codes and to user-friendly messages without leaking internals.
 - A `/health` endpoint (checks the database) used by Docker and the deploy job.

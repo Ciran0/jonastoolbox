@@ -14,17 +14,23 @@ teacher statistics end to end before the big engines are written.
 | **5. GDScript tutorial** ✅ code | Interpreter for the core subset, first 10 lessons with checks, visual grid exercises | A class completes the first chapter |
 | Later | Self-running clock and CPU levels, GDScript classes/signals, more memory games, more tools | — |
 
-**Status (2026-12-22):** phases 0, 1 and 2 (Dactylo, [details](tools/typing.md)) are merged
-into `main` on [GitHub](https://github.com/Ciran0/jonastoolbox) with CI green; so are phases 3
-([working memory](tools/memory.md): 8 games) and 5 ([GDScript](tools/gdscript.md):
-16 lessons, 35 exercises). Phase 4 ([circuits](tools/circuits.md): 24 levels and a sandbox) is
-written and waits for review. The server
-exists (Hetzner CAX11, DNS at Hetzner, GitHub deploy secrets set; see the runbook's
-[current infrastructure](https://github.com/Ciran0/jonastoolbox/blob/main/deploy/RUNBOOK.md#current-infrastructure)).
-Next: first staging deployment, teacher accounts, first production release `v0.1.0`, then
-off-site backups before real student data. Phase 2's "done when" (a class uses it for a full
-lesson) needs that release. Still open: the end-to-end Playwright suite (`e2e/` is empty) and
-the student trend chart.
+**Status (2026-12-23):** all the code of phases 0 to 5 is written: the platform and four tools
+([Dactylo](tools/typing.md): 30 lessons; [working memory](tools/memory.md): 8 games;
+[GDScript](tools/gdscript.md): 16 lessons, 35 exercises; [circuits](tools/circuits.md):
+24 levels and a sandbox). Staging and dev run on the server; **production is not deployed yet**
+and no real student has used the app, so no phase has met its "done when" in class.
+
+## Next steps
+
+1. **Go live safely**: the checklist in
+   [Accounts, security and privacy](security-privacy.md#before-real-students-use-it), then the
+   first release `v0.1.0`.
+2. **Pilot with one class** and one tool (Dactylo is the simplest), then fix what the lesson
+   shows before building more.
+3. **Automated end-to-end tests** of the main journeys (`e2e/` is empty).
+4. **End of school year**: delete or export a whole class at once.
+5. Progress over time (charts) for the teacher; assigning a lesson to a class.
+6. More content and tools, chosen from what the pilot shows.
 
 ## Decisions taken (2026-12-20)
 

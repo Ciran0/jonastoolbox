@@ -5,10 +5,10 @@ Students sign in with an account I create for them and see only the tools their 
 allowed to use. I manage classes, accounts and tool access, and follow each student's
 progress.
 
-Status: the platform and the four tools below are written; see the
-[roadmap](docs/src/roadmap.md) for what is deployed and what comes next.
+Status: the platform and the four tools below are written and run on staging; production is
+not open yet. See the [roadmap](docs/src/roadmap.md) for what comes next.
 
-## First tools
+## Tools
 
 | Tool | Similar to | Doc |
 |---|---|---|
