@@ -20,9 +20,10 @@ jt-db = { workspace = true, optional = true }
 jt-services = { workspace = true, optional = true }
 http = { workspace = true, optional = true }
 tracing = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true }
 
 [features]
-ssr = ["leptos/ssr", "dep:jt-db", "dep:jt-services", "dep:http", "dep:tracing"]
+ssr = ["leptos/ssr", "dep:jt-db", "dep:jt-services", "dep:http", "dep:tracing", "dep:tokio"]
 hydrate = ["leptos/hydrate"]
 
 [lints]

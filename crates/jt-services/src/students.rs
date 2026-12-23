@@ -223,7 +223,8 @@ pub async fn delete_student(
         &state.db,
         Some(teacher.id),
         "student.deleted",
-        &serde_json::json!({ "username": user.username }),
+        // The id only: the name must not outlive the account.
+        &serde_json::json!({ "student": user.id.0 }),
         now,
     )
     .await?;

@@ -7,6 +7,10 @@ use jt_core::permissions::can_use_tool;
 use jt_core::{ActivityRecord, ClassId, NewActivity, Role, ToolId, User};
 use jt_db::{activity, audit, tools, users};
 
+/// Most records a user may save in one tool per hour: far above real use, and low enough
+/// that a script cannot fill the server's disk.
+pub const MAX_RECORDS_PER_HOUR: i64 = 300;
+
 /// Tool ids the user may open. For a teacher this is `None`, meaning "every tool".
 pub async fn enabled_tools(state: &AppState, user: &User) -> ServiceResult<Option<Vec<ToolId>>> {
     match user.role {
@@ -76,6 +80,9 @@ pub async fn record_activity(
     now: i64,
 ) -> ServiceResult<i64> {
     require_tool_access(state, user, tool).await?;
+    if activity::count_since(&state.db, user.id, tool, now - 3600).await? >= MAX_RECORDS_PER_HOUR {
+        return Err(ServiceError::TooManyAttempts);
+    }
     Ok(activity::insert(&state.db, user.id, tool, activity, now).await?)
 }
 

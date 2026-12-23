@@ -7,7 +7,8 @@ use crate::analyze::analyze;
 use crate::ast::{Expr, ExprKind, Script, Stmt, StmtKind};
 use crate::course::{Check, Construct, Exercise};
 use crate::error::Diagnostic;
-use crate::interp::{DEFAULT_BUDGET, Host, Machine};
+use crate::interp::{DEFAULT_BUDGET, Host, Machine, shorten};
+use crate::meter::Run;
 use crate::parser::{parse, parse_expression};
 use crate::turtle::{Drawing, Turtle};
 use crate::value::Val;
@@ -49,6 +50,7 @@ pub fn compile(source: &str) -> Result<Script, Diagnostic> {
 
 /// Runs a program: members, then `_ready()`.
 pub fn run_program(source: &str) -> Report {
+    let _run = Run::start();
     let script = match compile(source) {
         Ok(s) => s,
         Err(e) => return failed(e, 0),
@@ -148,6 +150,8 @@ pub fn check_exercise(exercise: &Exercise, source: &str) -> Report {
 /// Evaluates `call` (e.g. `add(2, 3)`) against the student's script and compares it to
 /// `expected` (a GDScript literal).
 fn returns(script: &Script, call: &str, expected: &str) -> CheckOutcome {
+    // Declared first, so dropped after every value of the run.
+    let _run = Run::start();
     let fail = |got: Option<String>| CheckOutcome { passed: false, got };
     let (Ok(call_expr), Ok(expected_expr)) = (parse_expression(call), parse_expression(expected))
     else {
@@ -173,7 +177,7 @@ fn returns(script: &Script, call: &str, expected: &str) -> CheckOutcome {
         || (matches!(want, Val::Float(_)) && matches!(got, Val::Int(_)));
     CheckOutcome {
         passed: same_kind && got.equals(&want).unwrap_or(false),
-        got: Some(got.repr()),
+        got: Some(shorten(got.repr())),
     }
 }
 

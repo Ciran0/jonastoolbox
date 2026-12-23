@@ -100,15 +100,19 @@ mod ssr {
     use http::header::SET_COOKIE;
     use jt_tool_api::server::state;
 
-    /// Adds a `Set-Cookie` header to the response.
+    /// Adds a `Set-Cookie` header to the response. Without a maximum age, the browser forgets
+    /// the cookie when it is closed.
     pub fn set_cookie(
         name: &str,
         value: &str,
-        max_age_secs: i64,
+        max_age_secs: Option<i64>,
         http_only: bool,
     ) -> Result<(), AppError> {
         let secure = state()?.secure_cookies;
-        let mut cookie = format!("{name}={value}; Path=/; SameSite=Lax; Max-Age={max_age_secs}");
+        let mut cookie = format!("{name}={value}; Path=/; SameSite=Lax");
+        if let Some(secs) = max_age_secs {
+            cookie.push_str(&format!("; Max-Age={secs}"));
+        }
         if http_only {
             cookie.push_str("; HttpOnly");
         }
@@ -159,12 +163,8 @@ pub async fn login(username: String, password: String) -> Result<String, AppErro
     let state = jt_tool_api::server::state()?;
     let client = jt_tool_api::server::client_key();
     let ok = auth::login(&state, &username, &password, &client, now_unix()).await?;
-    ssr::set_cookie(
-        auth::SESSION_COOKIE,
-        &ok.token,
-        state.session_ttl_secs,
-        true,
-    )?;
+    // No maximum age: on a shared computer, closing the browser signs out.
+    ssr::set_cookie(auth::SESSION_COOKIE, &ok.token, None, true)?;
     let next = if ok.user.must_change_password {
         "/password"
     } else if ok.user.is_teacher() {
@@ -182,7 +182,7 @@ pub async fn logout() -> Result<(), AppError> {
     if let Some(token) = jt_tool_api::server::request_cookie(auth::SESSION_COOKIE) {
         auth::logout(&jt_tool_api::server::state()?, &token).await?;
     }
-    ssr::set_cookie(auth::SESSION_COOKIE, "", 0, true)
+    ssr::set_cookie(auth::SESSION_COOKIE, "", Some(0), true)
 }
 
 /// Changes the signed-in user's password.
@@ -195,10 +195,16 @@ pub async fn change_password(
     if new != confirm {
         return Err(AppError::Invalid("password_mismatch".into()));
     }
-    let user = jt_tool_api::server::require_user().await?;
+    // Not `require_user`: this is the one thing a user with a first password may do.
+    let user = jt_tool_api::server::current_user()
+        .await?
+        .ok_or(AppError::Unauthenticated)?;
+    let token =
+        jt_tool_api::server::request_cookie(jt_services::auth::SESSION_COOKIE).unwrap_or_default();
     jt_services::auth::change_password(
         &jt_tool_api::server::state()?,
         &user,
+        &token,
         &current,
         &new,
         jt_services::now_unix(),
@@ -213,7 +219,7 @@ pub async fn set_language(lang: Lang) -> Result<(), AppError> {
     ssr::set_cookie(
         jt_core::lang::LANG_COOKIE,
         lang.code(),
-        365 * 24 * 3600,
+        Some(365 * 24 * 3600),
         false,
     )
 }

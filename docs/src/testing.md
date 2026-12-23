@@ -4,13 +4,12 @@ Most of the value is in testing the **engines** (pure logic) and the **permissio
 do what). The UI gets a thin layer of end-to-end tests on critical flows.
 
 ```text
-          ▲  few      End-to-end (Playwright): login, teacher creates class,
-          │           student opens an enabled tool and cannot open a disabled one
+          ▲  few      End-to-end in a real browser: by hand for now (Playwright planned)
           │
           │           Server integration tests: server functions against an in-memory
           │           SQLite database; full permission matrix
           │
-          ▼  many     Unit + property + snapshot tests: jt-core rules, every engine
+          ▼  many     Unit + property tests: jt-core rules, every engine
 ```
 
 ## Layers
@@ -18,28 +17,31 @@ do what). The UI gets a thin layer of end-to-end tests on critical flows.
 | Layer | What | How |
 |---|---|---|
 | Unit | `jt-core` rules, engine functions | `#[cfg(test)] mod tests` next to the code |
-| Property | Engine invariants (typing stats, staircase, circuit simulation, interpreter) | proptest |
-| Snapshot | Parser ASTs, interpreter error messages, summaries | insta (`cargo insta review`) |
+| Property | Engine invariants (typing, memory, circuits) | proptest |
+| Course content | Every lesson, exercise and level can be solved: reference solutions pass, starting code does not | engine tests |
+| Hostile input | Student programs that try to exhaust time, memory or stack | `tools/gdscript/engine/tests/hostile.rs` |
+| Database | Every query, against a fresh in-memory SQLite; migrations apply cleanly | tests in each `jt-db` module |
+| Services | Login, sessions, throttling, accounts | `crates/jt-services/tests/auth_flow.rs` |
+| Permission matrix | Service function × kind of user: expected allow/deny. **Add a row for each new function** | `crates/jt-services/tests/permissions.rs` |
+| HTTP | Router: headers, CSP, CSRF, size limit, cookies, page guard | `crates/jt-server/tests/http.rs` |
 | Doc | Examples in doc comments compile and run | `cargo test --doc` |
-| Integration | Server functions + DB + sessions, migrations apply cleanly | `crates/jt-server/tests/`, fresh in-memory SQLite per test |
-| Permission matrix | For each server function × role (anonymous, student without access, student with access, other teacher, owner teacher): expected allow/deny | table-driven integration test; a check fails CI if a server function is missing from the table |
-| Browser | Code that only runs in WASM | wasm-bindgen-test, sparingly |
-| End-to-end | A handful of user journeys in a real browser | Playwright against a locally started server with a seeded database |
+
+**Not there yet:** automated end-to-end tests (`e2e/` is empty). Until then, a change to pages
+is clicked through locally as teacher and as student before the pull request.
 
 ## Conventions
 
 - A bug fix starts with a failing test that reproduces it.
 - Tests are deterministic: engines take a seed for randomness and a clock for time.
-- Test data builders (`TestApp::new().with_class("2B").with_student("lea")…`) keep integration
-  tests short and readable.
+- `jt-services/tests/common` builds a small world (two teachers, their classes and students)
+  shared by the integration tests.
 - Coverage is measured with cargo-llvm-cov and shown in CI; there is no hard threshold at first,
   but engines are expected to stay well covered.
 
 ## Running
 
 ```sh
-cargo xtask ci          # what CI runs: fmt check, clippy, nextest, doctests, cargo-deny
-cargo nextest run       # all Rust tests
-cargo nextest run -p jt-typing-engine   # one crate
-cd e2e && npx playwright test           # end-to-end (needs the server running)
+cargo xtask ci          # what CI runs: format, clippy (server and browser), tests, docs, cargo-deny
+cargo test --workspace  # all Rust tests (or `cargo nextest run`, faster)
+cargo test -p jt-typing-engine   # one crate
 ```

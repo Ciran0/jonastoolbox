@@ -10,7 +10,8 @@ use crate::ast::*;
 use crate::builtins;
 use crate::error::{Diagnostic, ErrorKind};
 use crate::lexer::Span;
-use crate::value::Val;
+use crate::meter;
+use crate::value::{Val, charge_items};
 use std::collections::HashMap;
 
 /// Functions an exercise provides to the program (e.g. the turtle).
@@ -44,6 +45,19 @@ pub const DEFAULT_BUDGET: u64 = 300_000;
 pub const MAX_DEPTH: u32 = 200;
 /// Most printed lines kept.
 pub const MAX_OUTPUT: usize = 500;
+/// Longest printed line kept, in characters.
+pub const MAX_LINE: usize = 5_000;
+/// Deepest nesting of expressions being evaluated, over all calls in progress. With the
+/// parser's limits, this bounds the stack a program can use.
+const MAX_EVAL: u32 = 4_000;
+
+/// Shortens a text the program made to at most [`MAX_LINE`] characters.
+pub fn shorten(text: String) -> String {
+    match text.char_indices().nth(MAX_LINE) {
+        Some((end, _)) => format!("{}…", &text[..end]),
+        None => text,
+    }
+}
 
 #[derive(Debug, Clone)]
 struct Slot {
@@ -70,6 +84,7 @@ pub struct Machine<'a> {
     steps: u64,
     budget: u64,
     depth: u32,
+    evaluating: u32,
     rng: u64,
 }
 
@@ -150,6 +165,7 @@ impl Frame {
 impl<'a> Machine<'a> {
     /// A machine for `script` (already analyzed) with the given host and step budget.
     pub fn new(script: &'a Script, host: &'a mut dyn Host, budget: u64) -> Self {
+        meter::reset();
         Self {
             script,
             host,
@@ -158,6 +174,7 @@ impl<'a> Machine<'a> {
             steps: 0,
             budget,
             depth: 0,
+            evaluating: 0,
             rng: 0x2545_F491_4F6C_DD1D,
         }
     }
@@ -171,6 +188,9 @@ impl<'a> Machine<'a> {
         self.steps += 1;
         if self.steps > self.budget {
             return err(ErrorKind::TooManySteps, span);
+        }
+        if meter::exceeded() {
+            return err(ErrorKind::TooMuchMemory, span);
         }
         Ok(())
     }
@@ -365,7 +385,12 @@ impl<'a> Machine<'a> {
                         }
                         (0..n.max(0)).map(Val::Int).collect()
                     }
-                    Val::Float(f) => (0..f.ceil().max(0.0) as i64).map(Val::Int).collect(),
+                    Val::Float(f) => {
+                        if f > builtins::MAX_RANGE as f64 {
+                            return err(ErrorKind::TooManySteps, iterable.span);
+                        }
+                        (0..f.ceil().max(0.0) as i64).map(Val::Int).collect()
+                    }
                     Val::Array(a) => a.borrow().clone(),
                     Val::Dict(d) => d.borrow().iter().map(|(k, _)| k.clone()).collect(),
                     Val::Str(s) => s.chars().map(|c| Val::Str(c.to_string())).collect(),
@@ -376,6 +401,7 @@ impl<'a> Machine<'a> {
                         );
                     }
                 };
+                charge_items(items.iter());
                 for item in items {
                     self.step(iterable.span)?;
                     frame.scopes.push(HashMap::new());
@@ -475,10 +501,16 @@ impl<'a> Machine<'a> {
                         Ok(())
                     }
                     Val::Dict(entries) => {
+                        // Searched before borrowing for writing: a dictionary may be its
+                        // own key.
+                        let found = entries.borrow().iter().position(|(k, _)| k.same_key(&key));
                         let mut entries = entries.borrow_mut();
-                        match entries.iter_mut().find(|(k, _)| k.same_key(&key)) {
-                            Some(entry) => entry.1 = v,
-                            None => entries.push((key, v)),
+                        match found {
+                            Some(i) => entries[i].1 = v,
+                            None => {
+                                charge_items([&key, &v].into_iter());
+                                entries.push((key, v));
+                            }
                         }
                         Ok(())
                     }
@@ -528,7 +560,23 @@ impl<'a> Machine<'a> {
         }
     }
 
+    /// Evaluates an expression, within the limits on nesting and memory.
     fn eval(&mut self, e: &Expr, frame: &mut Frame) -> R<Val> {
+        if self.evaluating >= MAX_EVAL {
+            return err(ErrorKind::StackOverflow, e.span);
+        }
+        self.evaluating += 1;
+        let result = self.eval_inner(e, frame);
+        self.evaluating -= 1;
+        // Evaluating costs a little, and so does the copy of a string it returns.
+        let size = result.as_ref().map_or(0, Val::text_len);
+        if !meter::charge(8 + size) && result.is_ok() {
+            return err(ErrorKind::TooMuchMemory, e.span);
+        }
+        result
+    }
+
+    fn eval_inner(&mut self, e: &Expr, frame: &mut Frame) -> R<Val> {
         let at = |k: ErrorKind| Diagnostic::new(k, e.span);
         Ok(match &e.kind {
             ExprKind::Null => Val::Null,
@@ -648,7 +696,7 @@ impl<'a> Machine<'a> {
         if self.output.len() >= MAX_OUTPUT {
             return err(ErrorKind::TooManySteps, span);
         }
-        self.output.push(line);
+        self.output.push(shorten(line));
         Ok(())
     }
 
@@ -695,8 +743,11 @@ impl<'a> Machine<'a> {
                     }));
                 };
                 let (lo, hi) = ((*lo).min(*hi), (*lo).max(*hi));
-                let span_len = (hi - lo) as u64 + 1;
-                Ok(Val::Int(lo + (self.next_random() % span_len) as i64))
+                // Wrapping: the bounds may be the ends of the 64-bit range.
+                let span_len = (hi.wrapping_sub(lo) as u64).saturating_add(1);
+                Ok(Val::Int(
+                    lo.wrapping_add((self.next_random() % span_len) as i64),
+                ))
             }
             "randf_range" => {
                 let lo = args.first().and_then(Val::as_f64).unwrap_or(0.0);
@@ -726,6 +777,9 @@ fn default_value(ty: Option<&TypeHint>) -> Val {
 }
 
 fn index_value(container: &Val, key: &Val) -> Result<Val, ErrorKind> {
+    if !matches!(container, Val::Array(_)) {
+        builtins::spend(builtins::size_of(container))?;
+    }
     match container {
         Val::Array(items) => {
             let Val::Int(i) = key else {

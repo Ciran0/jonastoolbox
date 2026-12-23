@@ -6,11 +6,15 @@
 (common) {
 	encode zstd gzip
 	header -Server
+	header Strict-Transport-Security "max-age=31536000"
+	# The app has its own, lower limit; this one stops floods before they reach it.
+	request_body {
+		max_size 1MB
+	}
 }
 
 jonastoolbox.be {
 	import common
-	header Strict-Transport-Security "max-age=31536000"
 	reverse_proxy app-prod:3000
 }
 

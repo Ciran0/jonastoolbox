@@ -2,8 +2,7 @@
 
 Guiding rule: **Rust wherever a mature Rust option exists**; a non-Rust tool only where it is
 clearly the better choice and stays outside the application code (reverse proxy, CI runner,
-browser test runner). Pin exact versions in `Cargo.toml` when scaffolding (take the latest
-stable release at that time) and let Dependabot propose updates.
+browser test runner). `Cargo.lock` pins exact versions; Dependabot proposes updates.
 
 ## Application
 
@@ -15,10 +14,10 @@ stable release at that time) and let Dependabot propose updates.
 | Build tool | **cargo-leptos** | Builds server + WASM + CSS together, hot reload in dev | Trunk (client-only) |
 | Database | **SQLite** (WAL mode) | One file, zero administration, more than fast enough for a few hundred students, trivial backups | PostgreSQL (more to operate; easy to move to later, see [ADR 0002](adr/0002-sqlite.md)) |
 | DB access | **SQLx** (runtime queries + `FromRow`) | Async, plain SQL, embedded migrations. Queries are checked by integration tests against a real SQLite database instead of the compile-time macros, which would need a database or committed query metadata at every build | SeaORM, Diesel |
-| Sessions | Own `sessions` table (~100 lines in `jt-db`/`jt-server`) | Random token in an HttpOnly cookie, only its SHA-256 hash stored; easy to revoke all sessions of one user (password reset) | tower-sessions (no per-user revocation), JWT (hard to revoke) |
+| Sessions | Own `sessions` table (`jt-db`, `jt-services::auth`) | Random token in an HttpOnly cookie, only its SHA-256 hash stored; easy to revoke all sessions of one user (password reset) | tower-sessions (no per-user revocation), JWT (hard to revoke) |
 | Password hashing | **argon2** (Argon2id) | Current OWASP recommendation | bcrypt |
 | Rate limiting | Small login throttle in `jt-core` (failures per username and per IP in a time window) | Only the login needs it; pure logic, unit-tested | tower_governor (route-level, awkward for one server function) |
-| Serialization | **serde** / serde_json, **toml** for content files | Standard | — |
+| Serialization | **serde** / serde_json; lessons and levels are Rust constants, checked by tests | Standard | — |
 | Errors | **thiserror** (libs), one `AppError` at the boundary | Typed, explicit | anyhow everywhere (loses structure) |
 | Logging | **tracing** + tracing-subscriber | Structured, async-aware | log |
 | i18n | Typed translation structs in Rust (`jt-app/src/i18n`) | One struct field per message; the French and English values are `const`s, so a missing translation is a compile error. No macros, no runtime files. French default, English via a switch stored in a cookie | leptos_i18n (more machinery than needed for two languages), fluent-rs |
@@ -33,10 +32,8 @@ stable release at that time) and let Dependabot propose updates.
 | Formatting | rustfmt (`cargo fmt`) |
 | Linting | clippy with `-D warnings`; workspace-level `[lints]` (e.g. `missing_docs = "warn"`, `unsafe_code = "forbid"`) |
 | Test runner | **cargo-nextest** (faster, clearer output) + `cargo test --doc` for doctests |
-| Property tests | **proptest** (engines: typing stats, circuit simulation, interpreter) |
-| Snapshot tests | **insta** (parser ASTs, error messages, rendered summaries) |
-| Browser unit tests | wasm-bindgen-test (a few, for browser-only code) |
-| End-to-end tests | **Playwright** (TypeScript). *Deliberate exception*: Rust WebDriver crates (thirtyfour, fantoccini) work but are far less ergonomic for this. Kept to a handful of critical flows. |
+| Property tests | **proptest** (engines: typing, memory, circuits) |
+| End-to-end tests (planned) | **Playwright** (TypeScript). *Deliberate exception*: Rust WebDriver crates (thirtyfour, fantoccini) work but are far less ergonomic for this. Kept to a handful of critical flows. |
 | Coverage | **cargo-llvm-cov** |
 | Supply chain | **cargo-deny** (licences, advisories, duplicate versions) |
 | Dev automation | **xtask** pattern (`cargo xtask …`, plain Rust instead of shell scripts) |
@@ -52,7 +49,7 @@ stable release at that time) and let Dependabot propose updates.
 | Artifact | **Docker image** in GitHub Container Registry (ghcr.io) | Reproducible; same image in staging and production |
 | Server | **Hetzner Cloud VPS** (Germany/Finland), Ubuntu LTS | EU data location (GDPR), cheap, reliable |
 | Reverse proxy / TLS | **Caddy** | Automatic Let's Encrypt certificates, three-line config |
-| Backups | SQLite online backup + **rustic** (Rust port of restic) to EU object storage | Encrypted, deduplicated, restorable |
+| Backups | SQLite `VACUUM INTO` + **rustic** (Rust port of restic) to an EU storage box | Encrypted, deduplicated, restorable |
 
 Docker is only needed on the server and in CI. Local development runs natively with
 `cargo leptos watch` (no Docker on the development PC).

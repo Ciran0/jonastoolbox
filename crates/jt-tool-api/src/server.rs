@@ -39,8 +39,8 @@ pub fn request_cookie(name: &str) -> Option<String> {
         .map(|(_, v)| v.to_string())
 }
 
-/// A key identifying the client for login throttling: the first `X-Forwarded-For` address
-/// set by Caddy, or `"direct"` when there is no proxy (local development).
+/// A key identifying the client for login throttling: the last `X-Forwarded-For` address,
+/// the one added by Caddy (earlier ones could be made up by the client), or `"direct"` when there is no proxy (local development).
 pub fn client_key() -> String {
     use_context::<Parts>()
         .and_then(|p| {
@@ -49,8 +49,34 @@ pub fn client_key() -> String {
                 .and_then(|v| v.to_str().ok())
                 .map(str::to_owned)
         })
-        .and_then(|v| v.split(',').next().map(|s| s.trim().to_string()))
+        .and_then(|v| v.rsplit(',').next().map(|s| s.trim().to_string()))
         .unwrap_or_else(|| "direct".to_string())
+}
+
+/// Heavy computations running at once (see [`run_heavy`]); the others wait.
+static HEAVY: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
+
+/// Runs a computation on input made by a student (their program, for example) on a thread of
+/// its own, with a large stack: other requests are not delayed, and at most four run at once.
+/// The computation must bound its own time and memory.
+pub async fn run_heavy<T: Send + 'static>(
+    work: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, AppError> {
+    let _permit = HEAVY
+        .acquire()
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+    let (done, result) = tokio::sync::oneshot::channel();
+    std::thread::Builder::new()
+        .name("heavy".into())
+        .stack_size(64 << 20)
+        .spawn(move || {
+            // The receiver is gone when the browser disconnected: nothing to tell.
+            let _ = done.send(work());
+        })
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+    // An error here means that the computation panicked.
+    result.await.map_err(|_| AppError::Internal(String::new()))
 }
 
 /// The signed-in user, or `None`.
@@ -61,9 +87,14 @@ pub async fn current_user() -> Result<Option<User>, AppError> {
     Ok(auth::current_user(&state()?, &token, now_unix()).await?)
 }
 
-/// The signed-in user, or [`AppError::Unauthenticated`].
+/// The signed-in user, or an error: [`AppError::Unauthenticated`] when nobody is signed in,
+/// [`AppError::Forbidden`] while the first password (printed on a card) is not replaced.
 pub async fn require_user() -> Result<User, AppError> {
-    current_user().await?.ok_or(AppError::Unauthenticated)
+    let user = current_user().await?.ok_or(AppError::Unauthenticated)?;
+    if user.must_change_password {
+        return Err(AppError::Forbidden);
+    }
+    Ok(user)
 }
 
 /// The signed-in teacher, or an error.

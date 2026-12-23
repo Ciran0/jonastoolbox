@@ -9,7 +9,8 @@
 
 use crate::ast::BinOp;
 use crate::error::ErrorKind;
-use crate::value::Val;
+use crate::meter::charge;
+use crate::value::{Val, charge_items};
 
 /// Built-in functions: name, minimum and maximum number of arguments. `print` and the
 /// random functions are handled by the interpreter (they need its state).
@@ -70,6 +71,15 @@ fn bad(name: &str, v: &Val) -> ErrorKind {
     }
 }
 
+/// Charges work or memory before it is spent (see [`crate::meter`]).
+pub fn spend(units: usize) -> Result<(), ErrorKind> {
+    if charge(units) {
+        Ok(())
+    } else {
+        Err(ErrorKind::TooMuchMemory)
+    }
+}
+
 fn num(name: &str, v: &Val) -> Result<f64, ErrorKind> {
     v.as_f64().ok_or_else(|| bad(name, v))
 }
@@ -121,14 +131,17 @@ pub fn call(name: &str, args: &[Val]) -> R {
             if step == 0 {
                 return Err(ErrorKind::Other("range(): step = 0".into()));
             }
-            let count = if step > 0 {
-                (end - start + step - 1).max(0) / step
+            // In 128 bits: the ends may be anywhere in the 64-bit range.
+            let (from, to, by) = (i128::from(start), i128::from(end), i128::from(step));
+            let count = if by > 0 {
+                (to - from + by - 1).max(0) / by
             } else {
-                (start - end - step - 1).max(0) / -step
+                (from - to - by - 1).max(0) / -by
             };
-            if count > MAX_RANGE {
+            if count > i128::from(MAX_RANGE) {
                 return Err(ErrorKind::TooManySteps);
             }
+            let count = count as i64;
             Val::array((0..count).map(|i| Val::Int(start + i * step)).collect())
         }
         ("abs", [v]) => match v {
@@ -180,7 +193,7 @@ pub fn call(name: &str, args: &[Val]) -> R {
             if b == 0 {
                 return Err(ErrorKind::DivisionByZero);
             }
-            Val::Int(a.rem_euclid(b))
+            Val::Int(a.wrapping_rem_euclid(b))
         }
         ("lerp", [a, b, t]) => {
             let (a, b, t) = (num(name, a)?, num(name, b)?, num(name, t)?);
@@ -234,7 +247,10 @@ pub fn binary(op: BinOp, a: &Val, b: &Val) -> R {
     Ok(match op {
         BinOp::Add => match (a, b) {
             (Int(x), Int(y)) => Int(x.wrapping_add(*y)),
-            (Str(x), Str(y)) => Str(format!("{x}{y}")),
+            (Str(x), Str(y)) => {
+                spend(x.len() + y.len())?;
+                Str(format!("{x}{y}"))
+            }
             (Array(x), Array(y)) => Val::array(
                 x.borrow()
                     .iter()
@@ -312,6 +328,7 @@ pub fn binary(op: BinOp, a: &Val, b: &Val) -> R {
             })
         }
         BinOp::In | BinOp::NotIn => {
+            spend(size_of(b))?;
             let found = match b {
                 Array(items) => items.borrow().iter().any(|x| x.equals(a).unwrap_or(false)),
                 Dict(entries) => entries.borrow().iter().any(|(k, _)| k.same_key(a)),
@@ -330,10 +347,26 @@ pub fn binary(op: BinOp, a: &Val, b: &Val) -> R {
     })
 }
 
+/// Elements of a container, or bytes of a string: what searching it costs.
+pub fn size_of(v: &Val) -> usize {
+    match v {
+        Val::Array(a) => a.borrow().len(),
+        Val::Dict(d) => d.borrow().len(),
+        other => other.text_len(),
+    }
+}
+
+/// Most decimals `%.nf` writes.
+const MAX_PRECISION: usize = 50;
+
 /// `"Score: %d" % value` and `"%s and %s" % [a, b]`.
 fn format_string(fmt: &str, values: &Val) -> Result<String, ErrorKind> {
+    spend(fmt.len())?;
     let args: Vec<Val> = match values {
-        Val::Array(a) => a.borrow().clone(),
+        Val::Array(a) => {
+            charge_items(a.borrow().iter());
+            a.borrow().clone()
+        }
         other => vec![other.clone()],
     };
     let mut args = args.into_iter();
@@ -369,7 +402,11 @@ fn format_string(fmt: &str, values: &Val) -> Result<String, ErrorKind> {
             }
             Some('f') => {
                 let v = next()?;
-                out.push_str(&format!("{:.*}", precision.unwrap_or(6), num("%f", &v)?));
+                out.push_str(&format!(
+                    "{:.*}",
+                    precision.unwrap_or(6).min(MAX_PRECISION),
+                    num("%f", &v)?
+                ));
             }
             _ => return Err(ErrorKind::Other("unsupported format in string".into())),
         }
@@ -396,6 +433,9 @@ pub fn method(object: &Val, name: &str, args: &[Val]) -> R {
             Ok(())
         }
     };
+    // Most methods walk their object once; those that build more charge it below.
+    spend(size_of(object))?;
+    charge_items(args.iter());
     match object {
         Val::Str(s) => string_method(s, name, args, argc).map_err(|e| match e {
             ErrorKind::Other(m) if m == "?" => unknown(),
@@ -427,6 +467,7 @@ pub fn method(object: &Val, name: &str, args: &[Val]) -> R {
                     let Val::Array(other) = &args[0] else {
                         return Err(bad(name, &args[0]));
                     };
+                    charge_items(other.borrow().iter());
                     let other = other.borrow().clone();
                     items.borrow_mut().extend(other);
                     Val::Null
@@ -478,9 +519,13 @@ pub fn method(object: &Val, name: &str, args: &[Val]) -> R {
                 }
                 "erase" => {
                     argc(1, 1)?;
-                    let mut v = items.borrow_mut();
-                    if let Some(i) = v.iter().position(|x| x.equals(&args[0]).unwrap_or(false)) {
-                        v.remove(i);
+                    // Two borrows: the array may contain itself.
+                    let found = items
+                        .borrow()
+                        .iter()
+                        .position(|x| x.equals(&args[0]).unwrap_or(false));
+                    if let Some(i) = found {
+                        items.borrow_mut().remove(i);
                     }
                     Val::Null
                 }
@@ -516,6 +561,7 @@ pub fn method(object: &Val, name: &str, args: &[Val]) -> R {
                 }
                 "sort" => {
                     argc(0, 0)?;
+                    spend(16 * items.borrow().len())?;
                     let mut v = items.borrow_mut();
                     let mut error = None;
                     v.sort_by(|a, b| match binary(BinOp::Lt, a, b) {
@@ -600,10 +646,14 @@ pub fn method(object: &Val, name: &str, args: &[Val]) -> R {
             }
             "erase" => {
                 argc(1, 1)?;
-                let mut e = entries.borrow_mut();
-                let before = e.len();
-                e.retain(|(k, _)| !k.same_key(&args[0]));
-                Val::Bool(e.len() != before)
+                let found = entries
+                    .borrow()
+                    .iter()
+                    .position(|(k, _)| k.same_key(&args[0]));
+                if let Some(i) = found {
+                    entries.borrow_mut().remove(i);
+                }
+                Val::Bool(found.is_some())
             }
             "clear" => {
                 argc(0, 0)?;
@@ -677,6 +727,7 @@ fn string_method(
             None => Err(bad(name, &Val::Null)),
         }
     };
+    spend(4 * s.len())?;
     let chars: Vec<char> = s.chars().collect();
     Ok(match name {
         "length" => {
@@ -766,7 +817,12 @@ fn string_method(
         }
         "replace" => {
             argc(2, 2)?;
-            Val::Str(s.replace(&str_arg(0)?, &str_arg(1)?))
+            let (from, to) = (str_arg(0)?, str_arg(1)?);
+            spend(
+                s.len()
+                    .saturating_add(s.matches(&from).count().saturating_mul(to.len())),
+            )?;
+            Val::Str(s.replace(&from, &to))
         }
         "split" => {
             argc(0, 1)?;
@@ -788,6 +844,7 @@ fn string_method(
             let Val::Array(items) = &args[0] else {
                 return Err(bad(name, &args[0]));
             };
+            spend(s.len().saturating_mul(items.borrow().len()))?;
             let parts: Vec<String> = items.borrow().iter().map(Val::display).collect();
             Val::Str(parts.join(s))
         }
@@ -797,7 +854,9 @@ fn string_method(
         }
         "repeat" => {
             argc(1, 1)?;
-            Val::Str(s.repeat(int_arg(name, &args[0])?.clamp(0, 10_000) as usize))
+            let times = int_arg(name, &args[0])?.clamp(0, 10_000) as usize;
+            spend(s.len().saturating_mul(times))?;
+            Val::Str(s.repeat(times))
         }
         "to_int" => {
             argc(0, 0)?;

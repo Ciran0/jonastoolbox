@@ -12,7 +12,7 @@ language. The authoritative schema is `migrations/`; this page explains it.
 ```text
 users
   id               INTEGER PK
-  username         TEXT UNIQUE NOT NULL      -- login, e.g. "lea.d" (generated, editable)
+  username         TEXT UNIQUE NOT NULL      -- login, e.g. "lea.d" (generated)
   display_name     TEXT NOT NULL             -- "Léa D." : first name + initial, nothing more
   role             TEXT NOT NULL             -- 'teacher' | 'student'
   password_hash    TEXT NOT NULL             -- Argon2id PHC string
@@ -25,7 +25,7 @@ classes
   owner_id         INTEGER FK users(id)      -- the teacher who manages the class
   name             TEXT NOT NULL             -- "2e B informatique"
   school_year      TEXT NOT NULL             -- "2026-2027"
-  archived_at      TEXT NULL
+  archived_at, created_at
 
 class_members                                -- many-to-many: a student may be in several classes
   class_id         FK classes(id)
@@ -36,7 +36,7 @@ class_tools                                  -- which tools a class can open, wi
   class_id         FK classes(id)
   tool_id          TEXT NOT NULL             -- ToolId, e.g. "typing"
   enabled          INTEGER NOT NULL
-  settings         TEXT NOT NULL DEFAULT '{}' -- JSON, validated by the tool's settings schema
+  settings         TEXT NOT NULL DEFAULT '{}' -- JSON, validated by the tool
   PK (class_id, tool_id)
 
 activity_records                             -- append-only progress events, all tools
@@ -47,11 +47,12 @@ activity_records                             -- append-only progress events, all
   payload          TEXT NOT NULL             -- JSON of a versioned, typed Rust struct
   score            REAL NULL                 -- optional normalized number for quick queries
   duration_ms      INTEGER NULL
-  created_at       TEXT NOT NULL
+  created_at       INTEGER NOT NULL
   INDEX (user_id, tool_id, created_at)
 
 sessions                                     -- token_hash (SHA-256) PK, user_id FK, created_at,
-                                             -- expires_at; deleted on logout / password reset
+                                             -- expires_at, last_seen_at (idle timeout); deleted
+                                             -- on logout / password change or reset
 audit_log                                    -- teacher actions: account created, password reset,
                                              -- tool access changed, data exported/deleted
 ```
@@ -79,7 +80,7 @@ Each tool defines its payloads as Rust types and never writes raw JSON by hand:
 #[serde(tag = "v")]
 pub enum LessonCompleted {
     #[serde(rename = "1")]
-    V1 { lesson_id: String, wpm: f32, accuracy: f32, errors_by_key: BTreeMap<char, u32> },
+    V1 { lesson: String, wpm: f64, accuracy: f64, stars: u8, /* … */ },
 }
 ```
 
@@ -88,5 +89,5 @@ The version tag lets old records stay readable when a tool evolves.
 ## End of school year
 
 Classes are archived, not deleted. The teacher can export a student's data (JSON) and delete
-students in bulk; deleting a user deletes their records (`ON DELETE CASCADE`). See
+students one by one; deleting a user deletes their records (`ON DELETE CASCADE`). See
 [retention](security-privacy.md#retention).

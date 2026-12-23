@@ -79,22 +79,114 @@ async fn new_student_must_change_password() {
         .unwrap();
     assert!(ok.user.must_change_password);
 
-    let err = auth::change_password(s, &ok.user, &creds.password, "short", NOW)
+    let err = auth::change_password(s, &ok.user, &ok.token, &creds.password, "short", NOW)
         .await
         .unwrap_err();
     assert_eq!(err, ServiceError::Invalid("password_too_short".into()));
-    let err = auth::change_password(s, &ok.user, "not-my-password", "long-enough-pw", NOW)
-        .await
-        .unwrap_err();
+    let err = auth::change_password(
+        s,
+        &ok.user,
+        &ok.token,
+        "not-my-password",
+        "long-enough-pw",
+        NOW,
+    )
+    .await
+    .unwrap_err();
     assert_eq!(err, ServiceError::InvalidCredentials);
 
-    auth::change_password(s, &ok.user, &creds.password, "my-new-password", NOW)
-        .await
-        .unwrap();
+    auth::change_password(
+        s,
+        &ok.user,
+        &ok.token,
+        &creds.password,
+        "my-new-password",
+        NOW,
+    )
+    .await
+    .unwrap();
     let again = auth::login(s, &creds.username, "my-new-password", "ip", NOW)
         .await
         .unwrap();
     assert!(!again.user.must_change_password);
+}
+
+#[tokio::test]
+async fn parallel_guesses_do_not_slip_past_the_limit() {
+    let w = world().await;
+    let guesses: Vec<_> = (0..20)
+        .map(|i| {
+            let s = w.state.clone();
+            tokio::spawn(
+                async move { auth::login(&s, "jonas", &format!("guess-{i}"), "ip", NOW).await },
+            )
+        })
+        .collect();
+    let mut checked = 0;
+    for g in guesses {
+        if g.await.unwrap().unwrap_err() == ServiceError::InvalidCredentials {
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 5);
+}
+
+#[tokio::test]
+async fn a_class_behind_one_address_can_sign_in() {
+    let w = world().await;
+    for _ in 0..101 {
+        auth::login(&w.state, "jonas", TEACHER_PW, "school", NOW)
+            .await
+            .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn changing_the_password_closes_other_sessions() {
+    let w = world().await;
+    let s = &w.state;
+    let here = auth::login(s, "jonas", TEACHER_PW, "ip", NOW)
+        .await
+        .unwrap();
+    let elsewhere = auth::login(s, "jonas", TEACHER_PW, "ip", NOW)
+        .await
+        .unwrap();
+    auth::change_password(
+        s,
+        &here.user,
+        &here.token,
+        TEACHER_PW,
+        "another-password",
+        NOW,
+    )
+    .await
+    .unwrap();
+    let open =
+        |token: String| async move { auth::current_user(s, &token, NOW).await.unwrap().is_some() };
+    assert!(open(here.token).await);
+    assert!(!open(elsewhere.token).await);
+}
+
+#[tokio::test]
+async fn guessing_the_current_password_is_throttled() {
+    let w = world().await;
+    let s = &w.state;
+    let ok = auth::login(s, "jonas", TEACHER_PW, "ip", NOW)
+        .await
+        .unwrap();
+    let guess = |pw: &'static str| {
+        auth::change_password(s, &ok.user, &ok.token, pw, "another-password", NOW)
+    };
+    for _ in 0..5 {
+        assert_eq!(
+            guess("wrong").await.unwrap_err(),
+            ServiceError::InvalidCredentials
+        );
+    }
+    assert_eq!(
+        guess(TEACHER_PW).await.unwrap_err(),
+        ServiceError::TooManyAttempts
+    );
 }
 
 #[tokio::test]

@@ -3,14 +3,14 @@
 ## Prerequisites
 
 - Rust stable via rustup, with the WASM target: `rustup target add wasm32-unknown-unknown`
-- `cargo install cargo-leptos cargo-nextest cargo-deny mdbook sqlx-cli` (or `cargo binstall …`)
-- Node.js only for the end-to-end tests in `e2e/`
+- `cargo install cargo-leptos cargo-deny mdbook` (or `cargo binstall …`); optional:
+  `cargo-nextest` (faster test runs)
 
 ## Daily loop
 
 ```sh
 cargo leptos watch      # run the app with hot reload on http://127.0.0.1:3000
-cargo nextest run       # tests (or cargo test --workspace)
+cargo test --workspace  # tests
 cargo xtask ci          # everything CI checks, before pushing
 ```
 

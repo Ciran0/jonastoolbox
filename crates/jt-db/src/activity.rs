@@ -30,6 +30,20 @@ pub async fn insert(
     .try_get("id")?)
 }
 
+/// How many records a user saved in `tool` since the time `since`.
+pub async fn count_since(db: &Db, user: UserId, tool: &ToolId, since: i64) -> DbResult<i64> {
+    Ok(sqlx::query(
+        "SELECT COUNT(*) AS n FROM activity_records
+         WHERE user_id = ? AND tool_id = ? AND created_at > ?",
+    )
+    .bind(user.0)
+    .bind(tool.as_str())
+    .bind(since)
+    .fetch_one(db.pool())
+    .await?
+    .try_get("n")?)
+}
+
 /// All records of `tool` for the given users, oldest first.
 pub async fn for_users(db: &Db, users: &[UserId], tool: &ToolId) -> DbResult<Vec<ActivityRecord>> {
     if users.is_empty() {
@@ -106,6 +120,9 @@ mod tests {
         insert(&db, a, &tool, &rec, 10).await.expect("insert");
         insert(&db, b, &tool, &rec, 11).await.expect("insert");
         insert(&db, a, &other, &rec, 12).await.expect("insert");
+
+        assert_eq!(count_since(&db, a, &tool, 9).await.expect("q"), 1);
+        assert_eq!(count_since(&db, a, &tool, 10).await.expect("q"), 0);
 
         let found = for_users(&db, &[a], &tool).await.expect("q");
         assert_eq!(found.len(), 1);

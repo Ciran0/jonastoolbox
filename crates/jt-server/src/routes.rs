@@ -18,6 +18,7 @@ use leptos_axum::{LeptosRoutes, generate_route_list};
 pub fn build_router(state: AppState, leptos_options: LeptosOptions) -> Router {
     let routes = generate_route_list(App);
     let context_state = state.clone();
+    let fallback_state = state.clone();
     Router::new()
         .route("/health", get(health))
         .route("/export/student/{id}", get(export_student))
@@ -30,7 +31,12 @@ pub fn build_router(state: AppState, leptos_options: LeptosOptions) -> Router {
                 move || shell(options.clone())
             },
         )
-        .fallback(leptos_axum::file_and_error_handler(shell))
+        // Static files, and the "page not found" page (which shows who is signed in).
+        .fallback(leptos_axum::file_and_error_handler_with_context(
+            move || provide_context(fallback_state.clone()),
+            shell,
+        ))
+        .layer(middleware::from_fn(limit_body))
         .layer(middleware::from_fn(page_guard))
         .layer(middleware::from_fn(check_origin))
         .layer(middleware::from_fn(security_headers))
@@ -126,6 +132,24 @@ async fn check_origin(req: Request, next: Next) -> Response {
     next.run(req).await
 }
 
+/// Largest request body accepted. The biggest honest one (a 200-part circuit) is about 40 kB.
+const MAX_BODY: usize = 256 * 1024;
+
+/// Refuses oversized requests: server functions read the whole body into memory.
+async fn limit_body(req: Request, next: Next) -> Response {
+    if matches!(*req.method(), Method::GET | Method::HEAD) {
+        return next.run(req).await;
+    }
+    let (parts, body) = req.into_parts();
+    match axum::body::to_bytes(body, MAX_BODY).await {
+        Ok(bytes) => {
+            next.run(Request::from_parts(parts, Body::from(bytes)))
+                .await
+        }
+        Err(_) => (StatusCode::PAYLOAD_TOO_LARGE, "request too large").into_response(),
+    }
+}
+
 /// What the page guard decides for a page request.
 #[derive(Debug, PartialEq, Eq)]
 pub enum PageDecision {
@@ -209,8 +233,21 @@ async fn page_guard(req: Request, next: Next) -> Response {
 
 /// Adds defensive HTTP headers to every response.
 async fn security_headers(req: Request<Body>, next: Next) -> Response {
+    let is_asset = {
+        let path = req.uri().path();
+        path.starts_with("/pkg/") || path == "/favicon.svg" || path == "/robots.txt"
+    };
     let mut res = next.run(req).await;
     let h = res.headers_mut();
+    if !is_asset {
+        // Pages and data are personal: after signing out, "back" must not show them again.
+        h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
+    // Pages bring their own policy, with a nonce (jt_app::shell); nothing else needs scripts.
+    h.entry(header::CONTENT_SECURITY_POLICY)
+        .or_insert(HeaderValue::from_static(
+            "default-src 'none'; frame-ancestors 'none'",
+        ));
     h.insert(
         "x-content-type-options",
         HeaderValue::from_static("nosniff"),

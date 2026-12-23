@@ -113,9 +113,21 @@ interpreter for the subset of GDScript the course teaches
    hosts can be added).
 7. `checks`: `run_program` and `check_exercise`, used by both the browser and the server.
 
-**Safety:** a budget of 300,000 steps (statements, loop turns, calls), 200 nested calls,
-500 printed lines and 5,000 drawn lines; past that, the program stops with a clear message
-("too many steps: is there an endless loop?") instead of freezing the tab or the server.
+<a id="limits"></a>**Limits.** Submitted programs also run on the server, so everything is bounded; past a
+limit, the program stops with a clear message ("is there a loop that never ends?"):
+
+| Limit | Value |
+|---|---|
+| Steps (statements, loop turns, calls) | 300,000 |
+| Data handled (`meter.rs`: bytes and elements created, copied or searched) | ≈ 64 MB |
+| Nested calls | 200 |
+| Nested arrays and dictionaries when printing, comparing, copying | 50 levels |
+| One statement | 500 operators, 60 levels of brackets |
+| Output | 500 lines of 5,000 characters, 5,000 drawn lines |
+
+A new operation whose cost depends on the size of its values must charge it to `meter` first
+(see `builtins::spend`); add a case to `engine/tests/hostile.rs`. On the server, programs run
+on their own thread, at most four at once (`jt_tool_api::server::run_heavy`).
 
 **Errors** carry a line and a beginner-friendly message in French or English, e.g.
 *Ligne 3 : « enrgy » n'est pas déclaré. Voulais-tu dire « energy » ?*

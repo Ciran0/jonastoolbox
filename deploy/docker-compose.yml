@@ -1,42 +1,69 @@
 # JonasToolbox on the VPS: Caddy (HTTPS) + one app container per environment.
 # Lives in /srv/jonastoolbox. Image tags are set by deploy.sh in tags.env.
 # See docs/src/hosting.md and deploy/RUNBOOK.md.
+#
+# Only Caddy publishes ports. The database is a file inside each app's own /data folder: it
+# has no network port at all. Each environment has its own network, shared with Caddy only,
+# so the test environments cannot reach production.
+
+# Limits shared by the app containers: no privileges, read-only file system except the
+# mounted folders, and bounded memory so a test environment cannot starve production.
+x-app: &app
+  restart: unless-stopped
+  read_only: true
+  tmpfs: ["/tmp"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 256
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "14" }
 
 services:
   caddy:
     image: caddy:2
     restart: unless-stopped
     ports: ["80:80", "443:443", "443:443/udp"]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
     env_file: env/caddy.env
+    networks: [prod, staging, dev]
 
   app-prod:
+    <<: *app
     image: ghcr.io/ciran0/jonastoolbox:${PROD_TAG:-latest}
-    restart: unless-stopped
     env_file: env/prod.env
+    mem_limit: 1536m
     volumes:
       - ./data/prod:/data
       - ./backups:/backups
-    logging: &logging
-      driver: json-file
-      options: { max-size: "10m", max-file: "14" }
+    networks: [prod]
 
   app-staging:
+    <<: *app
     image: ghcr.io/ciran0/jonastoolbox:${STAGING_TAG:-latest}
-    restart: unless-stopped
     env_file: env/staging.env
+    mem_limit: 512m
     volumes: ["./data/staging:/data"]
-    logging: *logging
+    networks: [staging]
 
   app-dev:
+    <<: *app
     image: ghcr.io/ciran0/jonastoolbox:${DEV_TAG:-latest}
-    restart: unless-stopped
     env_file: env/dev.env
+    mem_limit: 512m
     volumes: ["./data/dev:/data"]
-    logging: *logging
+    networks: [dev]
+
+networks:
+  prod:
+  staging:
+  dev:
 
 volumes:
   caddy-data:

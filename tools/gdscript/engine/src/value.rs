@@ -3,6 +3,7 @@
 //! As in GDScript, arrays and dictionaries are shared by reference (`var b = a` gives two
 //! names for the same array); the other values are copied.
 
+use crate::meter;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -27,15 +28,36 @@ pub enum Val {
     Vector2(f64, f64),
 }
 
+/// Charges the memory of copied values (see [`crate::meter`]).
+pub fn charge_items<'a>(items: impl Iterator<Item = &'a Val>) {
+    let size: usize = items.map(|v| 32 + v.text_len()).sum();
+    // Passing the limit is noticed by the interpreter after the operation.
+    let _ = meter::charge(size + 64);
+}
+
 impl Val {
+    /// Bytes of a string value, 0 for the others.
+    pub fn text_len(&self) -> usize {
+        match self {
+            Val::Str(s) => s.len(),
+            _ => 0,
+        }
+    }
+
     /// A new array value.
     pub fn array(items: Vec<Val>) -> Val {
-        Val::Array(Rc::new(RefCell::new(items)))
+        charge_items(items.iter());
+        let a = Rc::new(RefCell::new(items));
+        meter::register_array(&a);
+        Val::Array(a)
     }
 
     /// A new dictionary value.
     pub fn dict(entries: Vec<(Val, Val)>) -> Val {
-        Val::Dict(Rc::new(RefCell::new(entries)))
+        charge_items(entries.iter().flat_map(|(k, v)| [k, v]));
+        let d = Rc::new(RefCell::new(entries));
+        meter::register_dict(&d);
+        Val::Dict(d)
     }
 
     /// The type name, as Godot writes it.
@@ -54,6 +76,15 @@ impl Val {
 
     /// The text `print` and `str` give.
     pub fn display(&self) -> String {
+        let text = meter::nested(|| self.display_inner()).unwrap_or_else(|| "…".into());
+        if meter::charge(text.len()) {
+            text
+        } else {
+            "…".into()
+        }
+    }
+
+    fn display_inner(&self) -> String {
         match self {
             Val::Null => "<null>".into(),
             Val::Bool(b) => b.to_string(),
@@ -61,13 +92,19 @@ impl Val {
             Val::Float(f) => format_float(*f),
             Val::Str(s) => s.clone(),
             Val::Array(items) => {
-                let inner: Vec<String> = items.borrow().iter().map(Val::repr).collect();
+                let inner: Vec<String> = items
+                    .borrow()
+                    .iter()
+                    .take_while(|_| !meter::exceeded())
+                    .map(Val::repr)
+                    .collect();
                 format!("[{}]", inner.join(", "))
             }
             Val::Dict(entries) => {
                 let inner: Vec<String> = entries
                     .borrow()
                     .iter()
+                    .take_while(|_| !meter::exceeded())
                     .map(|(k, v)| format!("{}: {}", k.repr(), v.repr()))
                     .collect();
                 format!("{{ {} }}", inner.join(", "))
@@ -115,6 +152,10 @@ impl Val {
     /// Equality as `==` sees it (numbers compare by value, containers deeply). `None` when
     /// the types cannot be compared (Godot reports an error).
     pub fn equals(&self, other: &Val) -> Option<bool> {
+        meter::nested(|| self.equals_inner(other)).unwrap_or(Some(false))
+    }
+
+    fn equals_inner(&self, other: &Val) -> Option<bool> {
         Some(match (self, other) {
             (Val::Null, Val::Null) => true,
             (Val::Null, _) | (_, Val::Null) => false,
@@ -150,6 +191,10 @@ impl Val {
 
     /// A deep copy (for `duplicate()`).
     pub fn deep_copy(&self) -> Val {
+        meter::nested(|| self.deep_copy_inner()).unwrap_or(Val::Null)
+    }
+
+    fn deep_copy_inner(&self) -> Val {
         match self {
             Val::Array(a) => Val::array(a.borrow().iter().map(Val::deep_copy).collect()),
             Val::Dict(d) => Val::dict(
