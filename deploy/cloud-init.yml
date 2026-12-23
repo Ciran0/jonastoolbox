@@ -45,6 +45,8 @@ write_files:
       PermitRootLogin no
       PasswordAuthentication no
       KbdInteractiveAuthentication no
+      X11Forwarding no
+      MaxAuthTries 3
       AllowUsers admin deploy
   # Security updates every day; reboot at 04:00 when a kernel update needs it
   # (containers come back by themselves: restart: unless-stopped).
@@ -84,4 +86,6 @@ runcmd:
   - chown root:docker /srv/jonastoolbox/env
   - chmod 750 /srv/jonastoolbox/env
   - chown -R 10001:10001 /srv/jonastoolbox/data /srv/jonastoolbox/backups
+  # Student data: readable by the app (and root) only.
+  - chmod 700 /srv/jonastoolbox/data /srv/jonastoolbox/backups
   - systemctl restart ssh

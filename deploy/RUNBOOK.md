@@ -7,7 +7,7 @@ agent working on that PC.
 
 ## Current infrastructure
 
-Last updated: 2026-12-21.
+Last updated: 2026-12-23.
 
 | Item | Value |
 |---|---|
@@ -26,12 +26,14 @@ Last updated: 2026-12-21.
 
 Not done yet (in this order):
 
-1. First ARM image and staging deployment (merge of the server-setup PR).
-2. Teacher accounts on staging and production (section 5).
-3. First production release (tag `v0.1.0`).
-4. **Off-site backups (section 6) before any real student data.** Hetzner server backups
+1. Hardened `docker-compose.yml`, `Caddyfile`, SSH settings and folder permissions of
+   2026-12-23 (section "Hardening an existing server").
+2. First production release (tag `v0.1.0`) and the teacher account there (section 5).
+3. **Off-site backups (section 6) before any real student data.** Hetzner server backups
    (+20 %) are off until then.
-5. External uptime check (hosting.md › Monitoring).
+4. External uptime check (hosting.md › Monitoring).
+
+Staging and dev are deployed and healthy.
 
 ## 1. The admin PC (once)
 
@@ -118,6 +120,23 @@ The scripts and settings are owned by root, so the `deploy` user can run them bu
 them. `env/` is readable by the `docker` group because Docker Compose reads it as the user
 who runs it. Re-copy the files the same way when they change in the repository.
 
+### Hardening an existing server
+
+`cloud-init.yml` only runs on a new server. To bring an older one to the same state, copy the
+files as above, then (staging and dev restart, a few seconds):
+
+```sh
+sudo chmod 700 /srv/jonastoolbox/data /srv/jonastoolbox/backups
+printf 'X11Forwarding no\nMaxAuthTries 3\n' | sudo tee -a /etc/ssh/sshd_config.d/10-jonastoolbox.conf
+sudo sshd -t && sudo systemctl reload ssh      # keep this session open until a new one works
+cd /srv/jonastoolbox
+sudo -u deploy docker compose --env-file tags.env up -d caddy app-staging app-dev
+curl -fsS https://staging.jonastoolbox.be/health
+```
+
+Name the services: a bare `up -d` would also start `app-prod`. Before the first release there
+is no production image to run.
+
 ## 4. Deploy key and GitHub secrets (once per server)
 
 On the admin PC (Git Bash), in a temporary folder:
@@ -196,18 +215,23 @@ root) uploads off-site.
 
 ## Restore test (every term)
 
+Checks the latest off-site backup without copying real data to staging. Only counts are shown.
+
 ```sh
-sudo rustic restore latest:backups/jonastoolbox.sqlite /tmp/restore/
-docker compose --env-file tags.env stop app-staging
-sudo cp /tmp/restore/jonastoolbox.sqlite data/staging/jonastoolbox.sqlite && sudo rm -f data/staging/*-wal data/staging/*-shm
-sudo chown 10001:10001 data/staging/jonastoolbox.sqlite
-docker compose --env-file tags.env up -d app-staging   # log in on staging, check a class
-# afterwards: wipe staging again (it must not keep real student data)
-docker compose --env-file tags.env stop app-staging && sudo rm -rf data/staging/* /tmp/restore && docker compose --env-file tags.env up -d app-staging
+sudo rustic restore latest:backups/jonastoolbox.sqlite /root/restore-test/
+sudo sqlite3 /root/restore-test/jonastoolbox.sqlite 'PRAGMA integrity_check; SELECT count(*) FROM users; SELECT count(*) FROM activity_records;'
+# The app starts on it (no network, removed afterwards):
+sudo chown -R 10001:10001 /root/restore-test
+. /srv/jonastoolbox/tags.env
+docker run -d --rm --name restore-test --network none -e JT_ENV=production -e JT_PUBLIC_URL=https://jonastoolbox.be \
+  -v /root/restore-test:/data ghcr.io/ciran0/jonastoolbox:$PROD_TAG
+sleep 3; docker exec restore-test curl -fsS http://127.0.0.1:3000/health; docker stop restore-test
+sudo rm -r /root/restore-test
 ```
 
 ## Restore production (disaster)
 
-Same as the restore test, into `data/prod/` with `app-prod` stopped. After a bad release,
+Stop `app-prod`, restore as in the test but into `data/prod/`, delete the old `-wal` and `-shm`
+files there, `chown 10001:10001` the database, start `app-prod`. After a bad release,
 `backups/jonastoolbox-pre-deploy.sqlite` is the most recent copy. If the server itself is
 lost: rebuild it (sections 2-4), then restore.
