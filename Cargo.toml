@@ -40,6 +40,8 @@ jt-app = { path = "crates/jt-app" }
 # Tools (one engine + one UI crate per tool)
 jt-example-engine = { path = "tools/example/engine" }
 jt-example = { path = "tools/example/ui" }
+jt-css-engine = { path = "tools/css/engine" }
+jt-css = { path = "tools/css/ui" }
 jt-computer-engine = { path = "tools/computer/engine" }
 jt-computer = { path = "tools/computer/ui" }
 jt-circuits-engine = { path = "tools/circuits/engine" }
@@ -76,6 +78,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 
 # Shared
 serde = { version = "1", features = ["derive"] }
+taffy = { version = "0.17", default-features = false, features = ["std", "taffy_tree", "block_layout", "flexbox", "grid", "content_size"] }
 serde_json = "1"
 thiserror = "2"
 time = { version = "0.3", features = ["formatting", "macros"] }
@@ -88,6 +91,10 @@ proptest = "1"
 opt-level = 3
 [profile.dev.package.blake2]
 opt-level = 3
+# The HTML/CSS tool draws whole pictures: without optimization, its tests and the local
+# server would be very slow.
+[profile.dev.package.jt-css-engine]
+opt-level = 2
 
 [profile.release]
 codegen-units = 1
@@ -98,6 +105,10 @@ lto = true
 inherits = "release"
 opt-level = "z"
 panic = "abort"
+
+# In the browser it redraws after each key press: speed matters more than size.
+[profile.wasm-release.package.jt-css-engine]
+opt-level = 3
 
 # cargo-leptos configuration: which crate is the server binary, which is the browser bundle.
 [[workspace.metadata.leptos]]

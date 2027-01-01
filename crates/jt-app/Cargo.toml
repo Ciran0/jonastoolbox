@@ -24,6 +24,7 @@ jt-memory = { workspace = true }
 jt-gdscript = { workspace = true }
 jt-circuits = { workspace = true }
 jt-computer = { workspace = true }
+jt-css = { workspace = true }
 # @new-tool-dependency
 # Server-only
 jt-db = { workspace = true, optional = true }
@@ -44,6 +45,7 @@ ssr = [
     "jt-gdscript/ssr",
     "jt-circuits/ssr",
     "jt-computer/ssr",
+    "jt-css/ssr",
     # @new-tool-ssr
 ]
 hydrate = [
@@ -54,6 +56,7 @@ hydrate = [
     "jt-gdscript/hydrate",
     "jt-circuits/hydrate",
     "jt-computer/hydrate",
+    "jt-css/hydrate",
     # @new-tool-hydrate
 ]
 

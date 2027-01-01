@@ -55,6 +55,10 @@ by a permission matrix test (`crates/jt-services/tests/permissions.rs`).
   access to files, the network or the database. Time, memory, output and recursion are
   bounded ([limits](tools/gdscript.md#limits)), and `tools/gdscript/engine/tests/hostile.rs`
   tries to break them.
+- **Students' pages** (HTML and CSS tool) are read and drawn by our own code on the server, with
+  limits on everything ([limits](tools/css.md#engine-jt-css-engine)); `tools/css/engine/tests/hostile.rs`
+  tries to break them. In a browser, they are shown in a sandboxed `<iframe>` where nothing
+  runs or loads: a student cannot attack the teacher who looks at their work.
 - A **Content-Security-Policy** with a nonce per page lets only the app's own scripts run.
   Pages cannot be shown inside another site (`X-Frame-Options`, `frame-ancestors`).
 - SQL uses bound parameters only; the few generated queries are marked and explained in

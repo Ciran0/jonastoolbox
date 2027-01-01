@@ -13,12 +13,14 @@ teacher statistics end to end before the big engines are written.
 | **4. Circuit simulator** ✅ code | Editor, NAND → basic gates → adder levels, sandbox, saved designs | First 10 levels playable |
 | **5. GDScript tutorial** ✅ code | Interpreter for the core subset, first 10 lessons with checks, visual grid exercises | A class completes the first chapter |
 | **6. Anatomy of a computer** ✅ code | Five scenes to explore, exercises, PC assembly, missions on a simulated Windows desktop | A class completes the missions |
+| **7. HTML and CSS** ✅ code | Lessons with examples to change, drawings to copy, playground | A class wins its first stars |
 | Later | Self-running clock and CPU levels, GDScript classes/signals, more memory games, more tools | — |
 
-**Status (2027-01-01):** all the code of phases 0 to 6 is written: the platform and five tools
+**Status (2027-01-02):** all the code of phases 0 to 7 is written: the platform and six tools
 ([Dactylo](tools/typing.md): 30 lessons; [working memory](tools/memory.md): 8 games;
 [GDScript](tools/gdscript.md): 16 lessons, 35 exercises; [circuits](tools/circuits.md):
-24 levels and a sandbox; [anatomy of a computer](tools/computer.md): 32 exercises). Staging and dev run on the server; **production is not deployed yet**
+24 levels and a sandbox; [anatomy of a computer](tools/computer.md): 32 exercises;
+[HTML and CSS](tools/css.md): 16 lessons, 26 exercises and 18 battles). Staging and dev run on the server; **production is not deployed yet**
 and no real student has used the app, so no phase has met its "done when" in class.
 
 ## Next steps
