@@ -68,7 +68,7 @@ impl Tool for TypingTool {
         ProgressSummary {
             last_activity: p.last_at,
             headline,
-            completion: (p.attempts > 0).then(|| p.passed as f32 / total as f32),
+            completion: (p.attempts > 0).then_some(p.passed as f32 / total as f32),
         }
     }
 
