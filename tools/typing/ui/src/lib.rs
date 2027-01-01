@@ -2,6 +2,7 @@
 //!
 //! - [`pages`]: the student's lesson list and lesson player (text, live speed and accuracy,
 //!   on-screen keyboard showing the next key and finger);
+//! - [`speed`]: the speed test (time, words or quotation) and the list of past tests;
 //! - [`teacher`]: the teacher's class statistics (current lesson, lessons passed, WPM,
 //!   accuracy, practice time, keys to work on);
 //! - [`api`]: server functions — the server recomputes every result from the keystroke log;
@@ -16,6 +17,7 @@ pub mod keyboard;
 pub mod pages;
 pub mod progress;
 pub mod records;
+pub mod speed;
 pub mod teacher;
 pub mod texts;
 
@@ -50,9 +52,9 @@ impl Tool for TypingTool {
     }
 
     fn summarize(&self, records: &[ActivityRecord], lang: Lang) -> ProgressSummary {
-        let p = StudentProgress::from_attempts(&records::attempts(records));
+        let p = StudentProgress::from_records(records);
         let total = jt_typing_engine::LESSONS.len();
-        let headline = p.recent_wpm.map(|wpm| {
+        let lessons = p.recent_wpm.map(|wpm| {
             let acc = p.recent_accuracy.unwrap_or(0.0) * 100.0;
             match lang {
                 Lang::Fr => format!(
@@ -65,10 +67,16 @@ impl Tool for TypingTool {
                 ),
             }
         });
+        let test = p.tests.map(|t| match lang {
+            Lang::Fr => format!("test : record {:.0} MPM", t.best_wpm),
+            Lang::En => format!("test: best {:.0} WPM", t.best_wpm),
+        });
+        let parts: Vec<String> = lessons.into_iter().chain(test).collect();
+        let headline = (!parts.is_empty()).then(|| parts.join(" · "));
         ProgressSummary {
             last_activity: p.last_at,
             headline,
-            completion: (p.attempts > 0).then(|| p.passed as f32 / total as f32),
+            completion: (p.attempts > 0).then_some(p.passed as f32 / total as f32),
         }
     }
 

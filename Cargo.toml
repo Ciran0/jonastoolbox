@@ -40,6 +40,8 @@ jt-app = { path = "crates/jt-app" }
 # Tools (one engine + one UI crate per tool)
 jt-example-engine = { path = "tools/example/engine" }
 jt-example = { path = "tools/example/ui" }
+jt-computer-engine = { path = "tools/computer/engine" }
+jt-computer = { path = "tools/computer/ui" }
 jt-circuits-engine = { path = "tools/circuits/engine" }
 jt-circuits = { path = "tools/circuits/ui" }
 jt-gdscript-engine = { path = "tools/gdscript/engine" }

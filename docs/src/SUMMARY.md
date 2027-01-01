@@ -15,6 +15,7 @@
 - [Working memory](tools/memory.md)
 - [GDScript tutorial](tools/gdscript.md)
 - [Circuit simulator](tools/circuits.md)
+- [Anatomy of a computer](tools/computer.md)
 
 # Building and running
 

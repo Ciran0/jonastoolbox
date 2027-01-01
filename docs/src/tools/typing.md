@@ -1,6 +1,6 @@
 # Dactylo (typing practice)
 
-Progressive touch-typing lessons: learn the keyboard a few keys at a time, then practise
+Progressive touch-typing lessons and a speed test. The lessons: learn the keyboard a few keys at a time, then practise
 words, sentences and texts, without looking at the keys. In the spirit of classic typing
 tutors, written for Belgian AZERTY keyboards and French-speaking students.
 
@@ -8,6 +8,10 @@ tutors, written for Belgian AZERTY keyboards and French-speaking students.
 `jt-typing` (`tools/typing/ui`) · **Name in the UI:** Dactylo
 
 ## For students
+
+The page has two tabs, *Lessons* and *Speed test*.
+
+### Lessons
 
 - **Lesson list**: 30 lessons in 7 units: home row, top row, bottom row, capitals and
   punctuation, accents, digits and symbols, texts. A lesson unlocks when the previous one is
@@ -33,13 +37,36 @@ tutors, written for Belgian AZERTY keyboards and French-speaking students.
 
   Accuracy comes first: speed without precision builds bad habits.
 
+### Speed test
+
+Free typing against the clock, in the spirit of Monkeytype. The student chooses:
+
+| Test | Options | Ends |
+|---|---|---|
+| Time | 15, 30, 60, 120 s, or any number from 10 to 300 | when the time is over |
+| Words | 10, 25, 50, 100, or any number from 5 to 200 | with the last word |
+| Quotation | short, medium, long | with the last word |
+
+- Words are drawn at random from about 250 frequent French words. Quotations come from
+  works in the public domain; the author and the work are shown with the result.
+- The timer starts with the first key.
+- **A mistake does not stop the student**, unlike in a lesson. Backspace corrects, also in
+  the previous word if it has a mistake; Ctrl+Backspace deletes the word. Space goes to the
+  next word. Escape gives a new text.
+- The last word ends the test when it is right, or with Space.
+- Results: WPM (only words typed right count), raw WPM (everything typed), accuracy (a
+  corrected mistake still counts), mistakes, duration. Below, the student's last 50 tests
+  with a curve of their speed.
+- Every test is open to every student, and tests never unlock lessons. An unfinished test is
+  not saved.
+
 Teachers can open every lesson to try them. Their attempts are recorded like a student's but
 do not appear in class statistics.
 
 ## For the teacher
 
 The class page's progress grid shows, per student, the current lesson, the recent speed and
-accuracy, and a completion bar. **Detailed statistics →** under the column title opens
+accuracy, the best speed test, and a completion bar. **Detailed statistics →** under the column title opens
 `/teacher/classes/<id>/t/typing`:
 
 | Column | Meaning |
@@ -48,13 +75,16 @@ accuracy, and a completion bar. **Detailed statistics →** under the column tit
 | Passed | Lessons passed out of 30, with a bar |
 | WPM / Accuracy | Mean of the last 10 attempts (the student's current level) |
 | Best WPM | Best speed in a lesson that was passed |
-| Time | Total typing time |
-| Last session | Date of the last attempt |
+| Tests / Best test | Number of speed tests, and the best WPM in one |
+| Time | Total typing time, tests included |
+| Last session | Date of the last attempt or test |
 
 Clicking a student shows:
 
 - best stars, speed and accuracy, and the number of attempts, for each lesson tried;
-- the keys they miss most, as a list and as a heat map on the keyboard.
+- the keys they miss most, as a list and as a heat map on the keyboard (lessons and tests);
+- **every speed test they finished**: date, kind of test, WPM, raw WPM, accuracy, mistakes
+  and duration, with a curve of their speed.
 
 WPM ("MPM" in French) counts a word as 5 characters, the usual convention.
 
@@ -72,6 +102,15 @@ Pure Rust, no UI, shared by the browser (live feedback) and the server (validati
   - `replay(text, keystrokes)` recomputes the stats of a finished attempt.
   - It rejects incomplete or forged logs: unfinished, keys after the end, time going
     backwards, over 300 WPM, more than ten keystrokes per character.
+- **`speed`**: `SpeedTest` takes the keys of a speed test, word by word, and gives
+  `SpeedStats`. The text depends only on the `Mode` and a seed, so the server finds it again.
+  - `grade(mode, seed, keystrokes)` recomputes the results. It rejects numbers out of range,
+    unknown quotations, unfinished tests, keys that have no effect, time going backwards,
+    over 300 WPM, more than 6,000 keys.
+  - A timed test always counts its whole duration, even if the student stops early.
+- **`words`**: the words and the quotations. A test checks that all can be typed on the
+  layout. Quotations need an author dead for more than 70 years; **never change or reuse
+  their `id`**, it is stored with the tests.
 - **`lessons`**: `UNITS`, `LESSONS` (fixed texts, no randomness) and `stars()`. Tests
   guarantee that:
   - every lesson only uses keys already introduced;
@@ -96,8 +135,21 @@ The browser sends the keystroke log (character and time of each key). The server
 with the engine, computes the stars, saves only the results above, and throws the log
 away. It also refuses a lesson that is still locked for that student.
 
+One `speed_test` record per finished speed test. `mode` is `{"time": seconds}`,
+`{"words": number}` or `{"quote": id}`:
+
+```json
+{ "v": "1", "mode": { "time": 30 }, "wpm": 31.2, "raw_wpm": 35.0, "accuracy": 0.94,
+  "errors": 4, "duration_ms": 30000, "errors_by_char": { "é": 3, " ": 1 } }
+```
+
+As for lessons, the server computes the results from the keystroke log and throws the log
+away. The text is chosen by a seed that the browser sends: a cheating student could pick an
+easy text, which does not matter for practice; treat the results as practice, not as an exam.
+
 ## Not done yet
 
 - A per-class setting for minimum accuracy and target speed (the values are in the code).
 - Other keyboard layouts (the student's home keyboard).
-- Charts of a student's progress over time.
+- Charts of a student's progress in the lessons over time.
+- English words and quotations.
