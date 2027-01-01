@@ -114,8 +114,7 @@ login limit).
 
 ## Before real students use it
 
-- [ ] Server files of the latest `deploy/` installed (runbook, sections 3 and "Hardening an
-      existing server").
+- [x] Hardened server settings applied (2027-01-01).
 - [ ] Off-site backups running, **and one restore tested** (runbook section 6).
 - [ ] An uptime check that sends an email.
 - [ ] Teacher password long, unique and in a password manager.

@@ -71,6 +71,7 @@ jonastoolbox/
 │   ├── memory/{engine,ui}
 │   ├── gdscript/{engine,ui}
 │   ├── circuits/{engine,ui}
+│   ├── computer/{engine,ui}
 │   └── example/{engine,ui}    # small quiz, copied by `cargo xtask new-tool`
 ├── migrations/                # SQL migrations, embedded in the binary, run at startup
 ├── xtask/                     # `cargo xtask new-tool <name>` and other dev automation
@@ -220,7 +221,7 @@ only). Dactylo's class statistics are the first example.
 - Colour is never the only sign: a lit wire is also thicker, a wrong answer also has a mark.
 - Printed pages (login cards) are black on white, whatever the theme.
 - Each tool has its own section, and its class names start with prefixes no other tool uses
-  (`circuit-`, `gd-`, `memory-`…).
+  (`circuit-`, `gd-`, `memory-`, `pc-`, `os-`…).
 
 ### The resource rule (hydration)
 
