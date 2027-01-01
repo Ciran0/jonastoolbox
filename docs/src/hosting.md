@@ -7,7 +7,7 @@
 | Server | Hetzner Cloud **CAX11**: 2 ARM cores, 4 GB RAM, 40 GB disk, Falkenstein (DE) | €7.25 / month |
 | Public IPv4 | needed so every network can reach the site (IPv6 is free) | ≈ €0.60 / month |
 | DNS and firewall | Hetzner DNS zone and cloud firewall | free |
-| Off-site backups | Hetzner Storage Box (EU), **to add before real student data** | ≈ €4.50 / month |
+| Off-site backups | Hetzner Storage Box (EU), **to add before real student data** | ≈ €3.90 / month (BX11, VAT included) |
 | Server snapshots | Hetzner backups option (+20 %), optional once real data exists | ≈ €1.45 / month |
 | Domain | `jonastoolbox.be`, registered at OVH | ≈ €10 / year |
 | TLS certificates | Let's Encrypt via Caddy | free |

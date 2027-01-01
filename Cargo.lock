@@ -1353,6 +1353,7 @@ version = "0.1.0"
 dependencies = [
  "http",
  "jt-circuits",
+ "jt-computer",
  "jt-core",
  "jt-db",
  "jt-example",
@@ -1387,6 +1388,27 @@ dependencies = [
 
 [[package]]
 name = "jt-circuits-engine"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "jt-computer"
+version = "0.1.0"
+dependencies = [
+ "jt-computer-engine",
+ "jt-core",
+ "jt-tool-api",
+ "leptos",
+ "serde",
+ "serde_json",
+ "web-sys",
+]
+
+[[package]]
+name = "jt-computer-engine"
 version = "0.1.0"
 dependencies = [
  "proptest",
@@ -1563,6 +1585,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tracing",
+ "web-sys",
 ]
 
 [[package]]

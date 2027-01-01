@@ -7,11 +7,16 @@
 #![allow(missing_docs)]
 
 use crate::progress::StudentProgress;
-use jt_tool_api::{AppError, ClassId};
-use jt_typing_engine::Keystroke;
+use crate::records::TestEntry;
+use jt_tool_api::{AppError, ClassId, UserId};
+use jt_typing_engine::{Keystroke, Mode, SpeedStats};
 use leptos::prelude::*;
 use leptos::server_fn::codec::Json;
 use serde::{Deserialize, Serialize};
+
+/// Speed tests shown to the student (the teacher sees them all).
+#[cfg(feature = "ssr")]
+const MY_TESTS: usize = 50;
 
 /// The server's verdict on a finished lesson.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -25,6 +30,7 @@ pub struct AttemptResult {
 /// One row of the teacher's class table.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StudentRow {
+    pub id: UserId,
     pub name: String,
     pub username: String,
     pub active: bool,
@@ -37,6 +43,8 @@ pub struct LessonListData {
     pub progress: StudentProgress,
     /// Every lesson may be opened (teachers, to try the course).
     pub all_unlocked: bool,
+    /// The latest speed tests, oldest first.
+    pub tests: Vec<TestEntry>,
 }
 
 /// The signed-in user's progress (stars per lesson, current lesson…).
@@ -44,9 +52,12 @@ pub struct LessonListData {
 pub async fn my_progress() -> Result<LessonListData, AppError> {
     let user = jt_tool_api::server::require_tool_access(crate::TOOL_ID).await?;
     let records = jt_tool_api::server::my_records(crate::TOOL_ID).await?;
+    let mut tests = crate::records::speed_tests(&records);
+    tests.drain(..tests.len().saturating_sub(MY_TESTS));
     Ok(LessonListData {
-        progress: StudentProgress::from_attempts(&crate::records::attempts(&records)),
+        progress: StudentProgress::from_records(&records),
         all_unlocked: user.is_teacher(),
+        tests,
     })
 }
 
@@ -106,6 +117,53 @@ pub async fn submit_lesson(
     })
 }
 
+/// Saves a finished speed test. As for a lesson, the server plays the keys again to compute
+/// the results; the text comes from the mode and the seed.
+#[server(input = Json)]
+pub async fn submit_speed_test(
+    mode: Mode,
+    seed: u32,
+    keys: Vec<Keystroke>,
+) -> Result<SpeedStats, AppError> {
+    use crate::records::{SPEED_TEST, SpeedTestDone};
+
+    let user = jt_tool_api::server::require_tool_access(crate::TOOL_ID).await?;
+    let stats = jt_typing_engine::speed::grade(mode, seed, &keys).map_err(|e| {
+        tracing::warn!(user = user.id.0, ?mode, error = ?e, "rejected speed test");
+        AppError::Invalid("invalid_attempt".into())
+    })?;
+    let payload = serde_json::to_value(SpeedTestDone::V1 {
+        mode,
+        wpm: stats.wpm,
+        raw_wpm: stats.raw_wpm,
+        accuracy: stats.accuracy,
+        errors: stats.errors,
+        duration_ms: stats.duration_ms,
+        errors_by_char: stats.errors_by_char.clone(),
+    })
+    .map_err(|e| AppError::Internal(e.to_string()))?;
+    jt_tool_api::server::record_activity(
+        crate::TOOL_ID,
+        jt_tool_api::NewActivity {
+            kind: SPEED_TEST.into(),
+            payload,
+            score: Some(stats.accuracy),
+            duration_ms: Some(i64::from(stats.duration_ms)),
+        },
+    )
+    .await?;
+    Ok(stats)
+}
+
+/// Every speed test of a student, oldest first (teacher who owns the class only).
+#[server]
+pub async fn student_tests(class: ClassId, student: UserId) -> Result<Vec<TestEntry>, AppError> {
+    // Only the records of this class's students are read: another student gives nothing.
+    let (_, mut records) = jt_tool_api::server::class_records(crate::TOOL_ID, class).await?;
+    records.retain(|r| r.user_id == student);
+    Ok(crate::records::speed_tests(&records))
+}
+
 /// Typing statistics of every student of a class (teacher who owns the class only).
 #[server]
 pub async fn class_stats(class: ClassId) -> Result<Vec<StudentRow>, AppError> {
@@ -119,10 +177,11 @@ pub async fn class_stats(class: ClassId) -> Result<Vec<StudentRow>, AppError> {
                 .cloned()
                 .collect();
             StudentRow {
+                id: s.id,
                 name: s.display_name,
                 username: s.username,
                 active: s.is_active,
-                progress: StudentProgress::from_attempts(&crate::records::attempts(&mine)),
+                progress: StudentProgress::from_records(&mine),
             }
         })
         .collect())

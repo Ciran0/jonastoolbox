@@ -8,16 +8,17 @@ teacher statistics end to end before the big engines are written.
 |---|---|---|
 | **0. Foundation** ✅ code | Workspace scaffold, CI green, Docker image, dev/staging/production deployment files, `/health` | A merge to `main` appears on staging without manual steps |
 | **1. Accounts & classes** ✅ code | Login/logout, teacher account CLI, classes, bulk student creation, password reset, printable login cards, tool access per class, FR/EN switch, progress grid, an `example` tool proving the tool contract, `xtask new-tool` | The teacher can create a class of 25 students and print their cards in under 5 minutes |
-| **2. Typing (Dactylo)** ✅ code | Lessons for Belgian AZERTY, stats, teacher grid and student trend | A class uses it for a full lesson |
+| **2. Typing (Dactylo)** ✅ code | Lessons for Belgian AZERTY, speed test, stats, teacher grid and student trend | A class uses it for a full lesson |
 | **3. Memory games** ✅ code | 3 games first (digit span, Corsi, n-back), adaptive staircase | Students play, teacher sees levels |
 | **4. Circuit simulator** ✅ code | Editor, NAND → basic gates → adder levels, sandbox, saved designs | First 10 levels playable |
 | **5. GDScript tutorial** ✅ code | Interpreter for the core subset, first 10 lessons with checks, visual grid exercises | A class completes the first chapter |
+| **6. Anatomy of a computer** ✅ code | Five scenes to explore, exercises, PC assembly, missions on a simulated Windows desktop | A class completes the missions |
 | Later | Self-running clock and CPU levels, GDScript classes/signals, more memory games, more tools | — |
 
-**Status (2026-12-23):** all the code of phases 0 to 5 is written: the platform and four tools
+**Status (2027-01-01):** all the code of phases 0 to 6 is written: the platform and five tools
 ([Dactylo](tools/typing.md): 30 lessons; [working memory](tools/memory.md): 8 games;
 [GDScript](tools/gdscript.md): 16 lessons, 35 exercises; [circuits](tools/circuits.md):
-24 levels and a sandbox). Staging and dev run on the server; **production is not deployed yet**
+24 levels and a sandbox; [anatomy of a computer](tools/computer.md): 32 exercises). Staging and dev run on the server; **production is not deployed yet**
 and no real student has used the app, so no phase has met its "done when" in class.
 
 ## Next steps

@@ -8,13 +8,18 @@
 //!   browser;
 //! - [`lessons`]: the course — units of lessons that introduce a few keys at a time, then
 //!   words, sentences and texts — and the star rating of an attempt.
+//! - [`speed`]: the speed test (time, words or quotation), where mistakes do not stop the
+//!   student, and [`speed::grade`] for the server; its texts are in [`words`].
 //!
 //! The same code runs in the browser (live feedback) and on the server (validation).
 
 pub mod layout;
 pub mod lessons;
 pub mod session;
+pub mod speed;
+pub mod words;
 
 pub use layout::{BELGIAN_AZERTY, Finger, Hand, KeyDef, KeyKind, Layout, Stroke};
 pub use lessons::{LESSONS, Lesson, LessonKind, UNITS, Unit, lesson, lesson_index, stars};
 pub use session::{Keystroke, Outcome, ReplayError, Session, Stats, replay};
+pub use speed::{Mode, QuoteLength, SpeedStats, SpeedTest};

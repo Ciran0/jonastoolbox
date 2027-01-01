@@ -7,6 +7,7 @@ use crate::MANIFEST;
 use crate::api::{AttemptResult, LessonListData, my_progress, submit_lesson};
 use crate::keyboard::Keyboard;
 use crate::progress::StudentProgress;
+use crate::speed::SpeedPage;
 use crate::texts::{Texts, finger_name, lesson_title, star_string, texts, unit_name};
 use jt_tool_api::ui::{ErrorBox, ProgressBar};
 use jt_tool_api::{AppError, Lang, use_lang};
@@ -21,11 +22,19 @@ pub fn DactyloPage() -> impl IntoView {
     let refresh = RwSignal::new(0u32);
     let progress = Resource::new(move || refresh.get(), |_| my_progress());
     let selected = RwSignal::new(None::<usize>);
+    let speed = RwSignal::new(false);
 
     view! {
         <div class="tool tool-typing">
             <h1>{MANIFEST.icon} " " {MANIFEST.name.get(lang)}</h1>
+            {move || selected.get().is_none().then(|| view! {
+                <nav class="typing-tabs">
+                    <button aria-pressed=move || (!speed.get()).to_string() on:click=move |_| speed.set(false)>{t.tab_lessons}</button>
+                    <button aria-pressed=move || speed.get().to_string() on:click=move |_| speed.set(true)>{t.tab_speed}</button>
+                </nav>
+            })}
             {move || match selected.get() {
+                None if speed.get() => view! { <SpeedPage progress refresh t lang/> }.into_any(),
                 None => view! { <LessonList progress selected t lang/> }.into_any(),
                 Some(index) => view! { <LessonPlayer index selected refresh t lang/> }.into_any(),
             }}
