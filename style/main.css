@@ -230,6 +230,35 @@ textarea { font-family: var(--font); resize: vertical; }
 kbd { font-family: var(--mono); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 0.4rem; background: var(--surface-2); }
 @media (max-width: 900px) { .typing-detail { grid-template-columns: 1fr; } }
 
+/* Speed test */
+.typing-tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.typing-tabs button, .speed-options button { font: inherit; padding: 0.35rem 1rem; color: var(--muted); background: transparent; border: 1px solid var(--border-strong); border-radius: 999px; cursor: pointer; }
+.typing-tabs button:hover, .speed-options button:hover { color: var(--text); border-color: var(--primary); }
+.typing-tabs button[aria-pressed="true"], .speed-options button[aria-pressed="true"] { color: var(--on-primary); background: var(--primary); border-color: var(--primary); }
+.speed-options { display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; margin-bottom: 0.8rem; }
+.speed-options > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.speed-options button { padding: 0.2rem 0.8rem; font-size: 0.92rem; }
+.speed-options input { width: 5rem; margin: 0; padding: 0.2rem 0.5rem; }
+.speed-live { display: flex; gap: 1.6rem; min-height: 2.4rem; align-items: baseline; color: var(--muted); }
+.speed-live strong { font-size: 1.6rem; color: var(--primary); font-variant-numeric: tabular-nums; }
+/* Three lines are shown; the page scrolls them (see tools/typing/ui/src/speed.rs). */
+.speed-text { position: relative; height: 9.6rem; overflow: hidden; font: 1.6rem/3.2rem var(--mono); user-select: none; -webkit-user-select: none; }
+.speed-word { display: inline-block; margin-right: 1ch; color: var(--muted); }
+.speed-word.wrong { text-decoration: underline; text-decoration-color: var(--danger); text-underline-offset: 6px; }
+.speed-word .right { color: var(--text); }
+.speed-word .bad { color: var(--danger); background: var(--danger-bg); }
+.speed-word .caret { box-shadow: inset 3px 0 0 var(--primary); }
+.speed-word .caret-end { box-shadow: 3px 0 0 var(--primary); }
+.speed-numbers { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 2.2rem; margin: 0.8rem 0; }
+.speed-numbers div { display: flex; flex-direction: column; }
+.speed-numbers strong { font-size: 2.2rem; line-height: 1.2; color: var(--primary); font-variant-numeric: tabular-nums; }
+.speed-chart { display: block; width: 100%; height: 9rem; }
+.speed-chart polyline { fill: none; stroke: var(--primary); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.speed-chart line { stroke: var(--border); vector-effect: non-scaling-stroke; }
+.speed-chart-box { display: flex; gap: 0.6rem; margin-bottom: 1rem; }
+.speed-chart-box > div { display: flex; flex-direction: column; justify-content: space-between; text-align: right; color: var(--muted); font-size: 0.8rem; }
+.speed-list { max-height: 26rem; overflow: auto; }
+
 /* ---------------------------------------------------------------------------------------
    Working memory (tools/memory)
    --------------------------------------------------------------------------------------- */
