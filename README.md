@@ -5,7 +5,7 @@ Students sign in with an account I create for them and see only the tools their 
 allowed to use. I manage classes, accounts and tool access, and follow each student's
 progress.
 
-Status: the platform and the four tools below are written and run on staging; production is
+Status: the platform and the five tools below are written and run on staging; production is
 not open yet. See the [roadmap](docs/src/roadmap.md) for what comes next.
 
 ## Tools
@@ -16,6 +16,7 @@ not open yet. See the [roadmap](docs/src/roadmap.md) for what comes next.
 | Working-memory trainer | n-back, digit span, Corsi blocks, operation span | [docs/src/tools/memory.md](docs/src/tools/memory.md) |
 | Interactive GDScript tutorial | Learn GDScript From Zero | [docs/src/tools/gdscript.md](docs/src/tools/gdscript.md) |
 | Logic circuit simulator | Turing Complete (the genre, not its content) | [docs/src/tools/circuits.md](docs/src/tools/circuits.md) |
+| Anatomy of a computer and of Windows | — | [docs/src/tools/computer.md](docs/src/tools/computer.md) |
 
 ## Stack in one paragraph
 

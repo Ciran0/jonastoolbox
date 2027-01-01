@@ -15,6 +15,8 @@ jt-typing-engine = { workspace = true }
 leptos = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+# Clock, and scrolling of the speed test. Only called in the browser.
+web-sys = { workspace = true, features = ["Document", "Element", "HtmlCollection", "HtmlElement", "HtmlInputElement", "Performance", "Window"] }
 # Server-only
 tracing = { workspace = true, optional = true }
 
