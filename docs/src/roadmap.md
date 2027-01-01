@@ -8,7 +8,7 @@ teacher statistics end to end before the big engines are written.
 |---|---|---|
 | **0. Foundation** ✅ code | Workspace scaffold, CI green, Docker image, dev/staging/production deployment files, `/health` | A merge to `main` appears on staging without manual steps |
 | **1. Accounts & classes** ✅ code | Login/logout, teacher account CLI, classes, bulk student creation, password reset, printable login cards, tool access per class, FR/EN switch, progress grid, an `example` tool proving the tool contract, `xtask new-tool` | The teacher can create a class of 25 students and print their cards in under 5 minutes |
-| **2. Typing (Dactylo)** ✅ code | Lessons for Belgian AZERTY, stats, teacher grid and student trend | A class uses it for a full lesson |
+| **2. Typing (Dactylo)** ✅ code | Lessons for Belgian AZERTY, speed test, stats, teacher grid and student trend | A class uses it for a full lesson |
 | **3. Memory games** ✅ code | 3 games first (digit span, Corsi, n-back), adaptive staircase | Students play, teacher sees levels |
 | **4. Circuit simulator** ✅ code | Editor, NAND → basic gates → adder levels, sandbox, saved designs | First 10 levels playable |
 | **5. GDScript tutorial** ✅ code | Interpreter for the core subset, first 10 lessons with checks, visual grid exercises | A class completes the first chapter |

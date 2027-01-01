@@ -174,28 +174,63 @@ docker compose --env-file tags.env exec app-prod jt-server create-teacher --user
 
 ## 6. Off-site backups (before real student data)
 
-1. Create a Hetzner Storage Box (EU) and an SSH key for it.
-2. Install rustic (https://rustic.cli.rs/docs/installation.html) and write
-   `/root/.config/rustic/rustic.toml`:
+Commands run on the server as `admin`; `uXXXXX` is the user name of the Storage Box. Steps 1
+to 5 can be done before production is deployed, step 6 only after.
+
+1. In the Hetzner Console, create a Storage Box (BX11, in Germany or Finland) with a
+   password of its own. In its settings, enable *SSH support* and *External reachability*.
+2. Create a key for it and install it (asks for the password of the box once). The first
+   connection also stores the identity of the box, which rustic needs:
+
+   ```sh
+   sudo ssh-keygen -t ed25519 -N '' -f /root/.ssh/storagebox
+   sudo cat /root/.ssh/storagebox.pub | sudo ssh -p 23 uXXXXX@uXXXXX.your-storagebox.de install-ssh-key
+   ```
+
+3. Install rustic (the server is ARM64; see https://github.com/rustic-rs/rustic/releases for
+   the current version):
+
+   ```sh
+   cd "$(mktemp -d)"
+   F=rustic-v0.12.1-aarch64-unknown-linux-musl.tar.gz
+   curl -fLO "https://github.com/rustic-rs/rustic/releases/download/v0.12.1/$F"
+   curl -fLO "https://github.com/rustic-rs/rustic/releases/download/v0.12.1/$F.sha256"
+   sha256sum "$F"; cat "$F.sha256"   # the two sums must be the same
+   tar xzf "$F" && sudo install -m 755 rustic /usr/local/bin/rustic && rustic --version
+   ```
+
+4. Write the configuration (`sudo install -d -m 700 /root/.config/rustic`, then
+   `sudo nano /root/.config/rustic/rustic.toml`, then `sudo chmod 600` on the file). **Keep the
+   repository password in the password manager: without it the backups cannot be read.**
 
    ```toml
    [repository]
    repository = "opendal:sftp"
-   password = "<long random password — also stored in your password manager>"
+   password = "<long random password>"
+
    [repository.options]
-   endpoint = "ssh://<user>@<user>.your-storagebox.de:23"
-   user = "<user>"
+   endpoint = "ssh://uXXXXX.your-storagebox.de:23"
+   user = "uXXXXX"
    key = "/root/.ssh/storagebox"
-   root = "/jonastoolbox"
+   root = "/home/jonastoolbox" # a Storage Box only accepts files under /home
    ```
 
-3. `sudo rustic init`, then a cron entry (`sudo crontab -e`):
+5. Create the repository, send a harmless file, and plan the nightly run:
+
+   ```sh
+   sudo rustic init
+   sudo rustic backup --tag test /etc/hostname
+   sudo rustic snapshots
+   sudo crontab -e
+   ```
 
    ```cron
+   PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
    30 2 * * * /srv/jonastoolbox/backup.sh nightly >> /var/log/jonastoolbox-backup.log 2>&1
    ```
 
-4. Run `sudo /srv/jonastoolbox/backup.sh manual` once and check `sudo rustic snapshots`.
+6. Once production runs: `sudo /srv/jonastoolbox/backup.sh manual`, `sudo rustic snapshots`,
+   then the restore test below.
 
 Before each production deploy, `deploy.sh` (as `deploy`) runs `backup.sh pre-deploy`, which
 keeps a local copy in `backups/jonastoolbox-pre-deploy.sqlite`. Only the nightly run (as

@@ -3,7 +3,8 @@
 //! Shared by the student's lesson list (stars, unlocked lessons), the teacher's class table
 //! and the progress grid summary, so all three always agree.
 
-use crate::records::Attempt;
+use crate::records::{Attempt, TestEntry, attempts, speed_tests};
+use jt_tool_api::ActivityRecord;
 use jt_typing_engine::LESSONS;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -22,6 +23,19 @@ pub struct LessonBest {
     pub accuracy: f64,
     /// Number of attempts.
     pub attempts: u32,
+}
+
+/// Speed tests in figures.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct TestSummary {
+    /// Tests finished.
+    pub count: u32,
+    /// Best words per minute.
+    pub best_wpm: f64,
+    /// Mean WPM of the last [`RECENT`] tests.
+    pub recent_wpm: f64,
+    /// Mean accuracy of the last [`RECENT`] tests.
+    pub recent_accuracy: f64,
 }
 
 /// Everything known about one student's typing.
@@ -47,9 +61,40 @@ pub struct StudentProgress {
     pub last_at: Option<i64>,
     /// All-time mistakes per expected character (for the "keys to work on" view).
     pub missed: BTreeMap<char, u32>,
+    /// The speed tests (`None`: never done one).
+    pub tests: Option<TestSummary>,
 }
 
 impl StudentProgress {
+    /// Builds the progress from all the records of a student, oldest first.
+    pub fn from_records(records: &[ActivityRecord]) -> Self {
+        let mut p = Self::from_attempts(&attempts(records));
+        p.add_tests(&speed_tests(records));
+        p
+    }
+
+    /// Adds the speed tests. They count as practice, never as progress in the course.
+    fn add_tests(&mut self, tests: &[TestEntry]) {
+        for t in tests {
+            self.practice_ms += u64::from(t.duration_ms);
+            self.last_at = self.last_at.max(Some(t.at));
+            for (ch, n) in &t.errors_by_char {
+                *self.missed.entry(*ch).or_default() += n;
+            }
+        }
+        let recent = &tests[tests.len().saturating_sub(RECENT)..];
+        if !recent.is_empty() {
+            let mean =
+                |f: fn(&TestEntry) -> f64| recent.iter().map(f).sum::<f64>() / recent.len() as f64;
+            self.tests = Some(TestSummary {
+                count: tests.len() as u32,
+                best_wpm: tests.iter().map(|t| t.wpm).fold(0.0, f64::max),
+                recent_wpm: mean(|t| t.wpm),
+                recent_accuracy: mean(|t| t.accuracy),
+            });
+        }
+    }
+
     /// Builds the progress from attempts, oldest first. Attempts on lessons that no longer
     /// exist still count as practice time but not as progress.
     pub fn from_attempts(attempts: &[Attempt]) -> Self {
@@ -169,6 +214,26 @@ mod tests {
         assert_eq!(p.most_missed(1), vec![('k', 8)]);
         let mean = (5.0 + 9.0 + 7.0 + 50.0) / 4.0;
         assert!((p.recent_wpm.unwrap_or_default() - mean).abs() < 1e-9);
+    }
+
+    #[test]
+    fn speed_tests_are_practice_not_progress() {
+        let record = |wpm: f64, at| {
+            crate::records::tests::speed_record(
+                serde_json::json!({
+                    "v": "1", "mode": { "time": 30 }, "wpm": wpm, "raw_wpm": wpm,
+                    "accuracy": 0.9, "errors": 2, "duration_ms": 30_000,
+                    "errors_by_char": { "k": 2 }
+                }),
+                at,
+            )
+        };
+        let p = StudentProgress::from_records(&[record(20.0, 5), record(30.0, 9)]);
+        let t = p.tests.expect("two tests");
+        assert_eq!((t.count, t.best_wpm, t.recent_wpm), (2, 30.0, 25.0));
+        assert_eq!((p.passed, p.attempts, p.recent_wpm), (0, 0, None));
+        assert_eq!((p.practice_ms, p.last_at), (60_000, Some(9)));
+        assert_eq!(p.most_missed(1), vec![('k', 4)]);
     }
 
     #[test]
