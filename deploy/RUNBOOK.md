@@ -7,7 +7,7 @@ agent working on that PC.
 
 ## Current infrastructure
 
-Last updated: 2026-12-23.
+Last updated: 2027-01-01.
 
 | Item | Value |
 |---|---|
@@ -26,14 +26,13 @@ Last updated: 2026-12-23.
 
 Not done yet (in this order):
 
-1. Hardened `docker-compose.yml`, `Caddyfile`, SSH settings and folder permissions of
-   2026-12-23 (section "Hardening an existing server").
-2. First production release (tag `v0.1.0`) and the teacher account there (section 5).
-3. **Off-site backups (section 6) before any real student data.** Hetzner server backups
+1. First production release (tag `v0.1.0`) and the teacher account there (section 5).
+2. **Off-site backups (section 6) before any real student data.** Hetzner server backups
    (+20 %) are off until then.
-4. External uptime check (hosting.md › Monitoring).
+3. External uptime check (hosting.md › Monitoring).
 
-Staging and dev are deployed and healthy.
+Staging and dev are deployed and healthy. The hardened settings of 2026-12-23 were applied on
+2027-01-01; the files they replaced are in `/root/before-hardening-2027-01-01`.
 
 ## 1. The admin PC (once)
 
@@ -127,7 +126,7 @@ files as above, then (staging and dev restart, a few seconds):
 
 ```sh
 sudo chmod 700 /srv/jonastoolbox/data /srv/jonastoolbox/backups
-printf 'X11Forwarding no\nMaxAuthTries 3\n' | sudo tee -a /etc/ssh/sshd_config.d/10-jonastoolbox.conf
+printf '\nX11Forwarding no\nMaxAuthTries 3\n' | sudo tee -a /etc/ssh/sshd_config.d/10-jonastoolbox.conf
 sudo sshd -t && sudo systemctl reload ssh      # keep this session open until a new one works
 cd /srv/jonastoolbox
 sudo -u deploy docker compose --env-file tags.env up -d caddy app-staging app-dev
