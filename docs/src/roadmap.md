@@ -15,7 +15,7 @@ teacher statistics end to end before the big engines are written.
 | Later | Self-running clock and CPU levels, GDScript classes/signals, more memory games, more tools | — |
 
 **Status (2026-12-23):** all the code of phases 0 to 5 is written: the platform and four tools
-([Dactylo](tools/typing.md): 30 lessons and a speed test; [working memory](tools/memory.md): 8 games;
+([Dactylo](tools/typing.md): 30 lessons; [working memory](tools/memory.md): 8 games;
 [GDScript](tools/gdscript.md): 16 lessons, 35 exercises; [circuits](tools/circuits.md):
 24 levels and a sandbox). Staging and dev run on the server; **production is not deployed yet**
 and no real student has used the app, so no phase has met its "done when" in class.
