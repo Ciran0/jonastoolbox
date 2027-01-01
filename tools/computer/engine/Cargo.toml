@@ -1,0 +1,18 @@
+[package]
+name = "jt-computer-engine"
+description = "Engine of the computer-anatomy tool: parts of a PC and of Windows, exercises, a simulated desktop. Pure logic, no UI, no database."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[lints]
+workspace = true
