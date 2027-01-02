@@ -149,14 +149,6 @@ impl Selector {
     }
 }
 
-/// The children of an element's parent (none for the root).
-fn siblings(page: &Page, element: usize) -> &[usize] {
-    page.element(element)
-        .and_then(|e| e.parent)
-        .and_then(|p| page.element(p))
-        .map_or(&[], |p| &p.children)
-}
-
 fn matches(s: &Simple, page: &Page, i: usize) -> bool {
     let Some(e) = page.element(i) else {
         return false;
@@ -168,14 +160,12 @@ fn matches(s: &Simple, page: &Page, i: usize) -> bool {
         Simple::Id(id) => e.attr("id") == Some(id),
         Simple::Attr(n, v) => e.attr(n).is_some_and(|x| v.as_ref().is_none_or(|v| x == v)),
         Simple::Nth(a, b, from_end, same_tag) => {
-            // Nodes are numbered in the order of the page: those after, or those before.
-            let counted = siblings(page, i).iter().filter(|s| {
-                (if *from_end { **s > i } else { **s < i })
-                    && page
-                        .element(**s)
-                        .is_some_and(|x| !*same_tag || x.tag == e.tag)
-            });
-            let position = counted.count() as i32 + 1;
+            let position = match (from_end, same_tag) {
+                (false, false) => e.place.start,
+                (true, false) => e.place.end,
+                (false, true) => e.place.start_of_type,
+                (true, true) => e.place.end_of_type,
+            };
             let d = position - b;
             if *a == 0 {
                 d == 0
@@ -183,9 +173,7 @@ fn matches(s: &Simple, page: &Page, i: usize) -> bool {
                 d % a == 0 && d / a >= 0
             }
         }
-        Simple::Only => !siblings(page, i)
-            .iter()
-            .any(|s| *s != i && page.element(*s).is_some()),
+        Simple::Only => e.place.start == 1 && e.place.end == 1,
         Simple::Root => i == 0,
         Simple::Empty => e.children.is_empty(),
         Simple::Not(l) => !l.iter().any(|s| s.iter().all(|s| matches(s, page, i))),
@@ -738,5 +726,26 @@ mod tests {
         }
         let spec = |s: &str| parse_selectors(s).expect(s)[0].specificity();
         assert!(spec("#a") > spec(".a.b") && spec(".a") > spec("div p"));
+    }
+
+    #[test]
+    fn places_among_siblings() {
+        // 2: h1, 4: first p, 5: b in it, 6: second p, 7: i, 8: third p. The text (3) does
+        // not count.
+        let page = html::parse("<h1></h1>text<p><b></b></p><p></p><i></i><p></p>");
+        for (selector, expected) in [
+            ("body>:nth-child(2)", vec![4]),
+            ("p:nth-child(2n+1)", vec![6, 8]),
+            (":nth-last-child(2)", vec![7]),
+            ("p:nth-of-type(2)", vec![6]),
+            ("p:nth-last-of-type(-n+2)", vec![6, 8]),
+            ("p:first-of-type", vec![4]),
+            ("p :only-child", vec![5]),
+            ("p:only-child", vec![]),
+        ] {
+            let found = parse_selectors(selector).expect(selector)[0].matching(&page);
+            let found: Vec<usize> = (0..found.len()).filter(|i| found[*i]).collect();
+            assert_eq!(found, expected, "{selector}");
+        }
     }
 }

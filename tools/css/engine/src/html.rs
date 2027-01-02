@@ -1,6 +1,7 @@
 //! A small HTML reader: forgiving like a browser, but it says what is wrong.
 
 use crate::problem::Kind;
+use std::collections::HashMap;
 
 /// Most nodes (elements and texts) read.
 pub const MAX_NODES: usize = 400;
@@ -29,6 +30,34 @@ pub struct Element {
     pub parent: Option<usize>,
     /// Byte offset in the source.
     pub at: usize,
+    /// Place among its parent's elements, from 1.
+    pub place: Place,
+}
+
+/// Where an element is among the elements of its parent, counted once for the whole page:
+/// selectors such as `:nth-child()` ask for it very often.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Place {
+    /// From the first.
+    pub start: i32,
+    /// From the last.
+    pub end: i32,
+    /// From the first with the same tag.
+    pub start_of_type: i32,
+    /// From the last with the same tag.
+    pub end_of_type: i32,
+}
+
+/// An only child.
+impl Default for Place {
+    fn default() -> Self {
+        Place {
+            start: 1,
+            end: 1,
+            start_of_type: 1,
+            end_of_type: 1,
+        }
+    }
 }
 
 impl Element {
@@ -258,7 +287,35 @@ pub fn parse(source: &str) -> Page {
         skipped: Vec::new(),
     };
     p.run();
+    place(&mut p.page);
     p.page
+}
+
+/// Fills in the place of each element.
+fn place(page: &mut Page) {
+    for parent in 0..page.nodes.len() {
+        let children = page
+            .element(parent)
+            .map_or(Vec::new(), |e| e.children.clone());
+        for from_end in [false, true] {
+            let mut count = 0;
+            let mut by_tag: HashMap<String, i32> = HashMap::new();
+            for n in 0..children.len() {
+                let child = children[if from_end { children.len() - 1 - n } else { n }];
+                let Some(Node::Element(e)) = page.nodes.get_mut(child) else {
+                    continue;
+                };
+                count += 1;
+                let same = by_tag.entry(e.tag.clone()).or_default();
+                *same += 1;
+                if from_end {
+                    (e.place.end, e.place.end_of_type) = (count, *same);
+                } else {
+                    (e.place.start, e.place.start_of_type) = (count, *same);
+                }
+            }
+        }
+    }
 }
 
 struct Parser<'a> {

@@ -165,7 +165,7 @@ pub fn rules(page: &mut Page) -> Vec<Rule> {
     for r in &rules {
         check(&r.declarations, &mut problems);
         for s in &r.selectors {
-            if !s.matching(page).contains(&true) && !s.text.contains(':') {
+            if !s.text.contains(':') && !s.matching(page).contains(&true) {
                 problems.push((r.at, Kind::NoMatch(s.text.clone())));
             }
         }

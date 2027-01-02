@@ -1,2 +1,3 @@
 [alias]
-xtask = "run --quiet --package xtask --"
+# In its own folder: `tidy` could not delete the build it runs from.
+xtask = "run --quiet --package xtask --target-dir target/xtask --"

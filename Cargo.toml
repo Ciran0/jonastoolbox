@@ -86,6 +86,13 @@ time = { version = "0.3", features = ["formatting", "macros"] }
 # Tests
 proptest = "1"
 
+# Full debug information made one build weigh tens of GB. This keeps file and line numbers in
+# error reports; only a step-by-step debugger would need more.
+[profile.dev]
+debug = "line-tables-only"
+[profile.dev.package."*"]
+debug = false
+
 # Argon2 is unusably slow without optimizations; keep it fast in debug builds and tests.
 [profile.dev.package.argon2]
 opt-level = 3

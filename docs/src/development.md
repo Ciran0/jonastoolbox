@@ -12,6 +12,7 @@
 cargo leptos watch      # run the app with hot reload on http://127.0.0.1:3000
 cargo test --workspace  # tests
 cargo xtask ci          # everything CI checks, before pushing
+cargo xtask tidy        # deletes old builds; `ci` does it by itself above 40 GB
 ```
 
 ## Local data
