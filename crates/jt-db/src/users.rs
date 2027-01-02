@@ -145,21 +145,6 @@ pub async fn set_active(db: &Db, id: UserId, active: bool, now: i64) -> DbResult
     }
 }
 
-/// Changes a user's display name.
-pub async fn set_display_name(db: &Db, id: UserId, name: &str, now: i64) -> DbResult<()> {
-    let done = sqlx::query("UPDATE users SET display_name = ?, updated_at = ? WHERE id = ?")
-        .bind(name)
-        .bind(now)
-        .bind(id.0)
-        .execute(db.pool())
-        .await?;
-    if done.rows_affected() == 0 {
-        Err(DbError::NotFound)
-    } else {
-        Ok(())
-    }
-}
-
 /// Records a successful login.
 pub async fn touch_last_login(db: &Db, id: UserId, now: i64) -> DbResult<()> {
     sqlx::query("UPDATE users SET last_login_at = ? WHERE id = ?")
@@ -181,16 +166,6 @@ pub async fn delete(db: &Db, id: UserId) -> DbResult<()> {
     } else {
         Ok(())
     }
-}
-
-/// Number of teacher accounts.
-pub async fn count_teachers(db: &Db) -> DbResult<i64> {
-    Ok(
-        sqlx::query("SELECT COUNT(*) AS n FROM users WHERE role = 'teacher'")
-            .fetch_one(db.pool())
-            .await?
-            .try_get("n")?,
-    )
 }
 
 /// Students of a class, sorted by display name.
@@ -273,11 +248,9 @@ mod tests {
         let id = user(&db, "lea.d", Role::Student).await;
         set_password(&db, id, "new", false, 5).await.expect("pw");
         set_active(&db, id, false, 5).await.expect("active");
-        set_display_name(&db, id, "Léa D.", 5).await.expect("name");
         touch_last_login(&db, id, 9).await.expect("login");
         let u = get(&db, id).await.expect("get");
         assert!(!u.must_change_password && !u.is_active);
-        assert_eq!(u.display_name, "Léa D.");
         assert_eq!(u.last_login_at, Some(9));
         assert_eq!(password_hash(&db, id).await.expect("hash"), "new");
         assert!(matches!(
@@ -304,6 +277,5 @@ mod tests {
         assert_eq!(names, ["adam", "zoe"]);
         delete(&db, s1).await.expect("delete");
         assert_eq!(students_of_class(&db, c).await.expect("list").len(), 1);
-        assert_eq!(count_teachers(&db).await.expect("count"), 1);
     }
 }

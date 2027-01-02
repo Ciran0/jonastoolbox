@@ -108,28 +108,6 @@ pub async fn add_member(db: &Db, class: ClassId, student: UserId) -> DbResult<()
     Ok(())
 }
 
-/// Removes a student from a class.
-pub async fn remove_member(db: &Db, class: ClassId, student: UserId) -> DbResult<()> {
-    sqlx::query("DELETE FROM class_members WHERE class_id = ? AND student_id = ?")
-        .bind(class.0)
-        .bind(student.0)
-        .execute(db.pool())
-        .await?;
-    Ok(())
-}
-
-/// Is `student` a member of `class`?
-pub async fn is_member(db: &Db, class: ClassId, student: UserId) -> DbResult<bool> {
-    Ok(
-        sqlx::query("SELECT 1 FROM class_members WHERE class_id = ? AND student_id = ?")
-            .bind(class.0)
-            .bind(student.0)
-            .fetch_optional(db.pool())
-            .await?
-            .is_some(),
-    )
-}
-
 /// Ids of the classes a student belongs to.
 pub async fn classes_of_student(db: &Db, student: UserId) -> DbResult<Vec<ClassInfo>> {
     let rows = sqlx::query(
@@ -173,7 +151,6 @@ mod tests {
         let c = class(&db, t, "2B").await;
         let s = user(&db, "s", Role::Student).await;
         add_member(&db, c, s).await.expect("add");
-        assert!(is_member(&db, c, s).await.expect("q"));
         assert_eq!(classes_of_student(&db, s).await.expect("q").len(), 1);
 
         rename(&db, c, "2C", "2027-2028").await.expect("rename");
@@ -181,8 +158,6 @@ mod tests {
         let info = get(&db, c).await.expect("get");
         assert_eq!((info.name.as_str(), info.archived), ("2C", true));
 
-        remove_member(&db, c, s).await.expect("remove");
-        assert!(!is_member(&db, c, s).await.expect("q"));
         assert!(matches!(
             get(&db, ClassId(99)).await,
             Err(DbError::NotFound)

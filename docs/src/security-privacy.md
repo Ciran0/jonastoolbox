@@ -4,7 +4,8 @@ Students are minors. Their data is protected by the GDPR. The school has agreed 
 a personal teacher tool used in Jonas' own classes; the "What is stored" section below is the
 description to give if anyone asks what the app keeps.
 
-Last security review: 2026-12-23 ([results](#review-of-2026-12-23)).
+Last security review: 2027-01-02, before the first release
+([results](#review-of-2027-01-02); the previous one: [2026-12-23](#review-of-2026-12-23)).
 
 ## Accounts
 
@@ -49,7 +50,11 @@ by a permission matrix test (`crates/jt-services/tests/permissions.rs`).
 ## Hostile input
 
 - Request bodies are limited to 256 KB by the app (1 MB by Caddy).
-- A user can save at most 300 records per hour in each tool, so a script cannot fill the disk.
+- A user can save at most 300 records per hour and 20 MB in total in each tool, so a script
+  can fill neither the disk nor the memory.
+- Heavy checks (programs, drawings) run at most four at once and **one per user**, so one
+  student cannot slow the site down for the class. A place is given back when the work ends,
+  even if the browser has left.
 - Scores are computed on the server from the raw answers, never taken from the browser.
 - **Student programs** (GDScript tool) are interpreted, never executed natively: they have no
   access to files, the network or the database. Time, memory, output and recursion are
@@ -125,6 +130,22 @@ login limit).
 - [ ] GitHub and Hetzner accounts protected by two-factor authentication: whoever controls
       them controls the server.
 - [ ] The school has the "What is stored" and "Retention" sections in writing.
+
+## Review of 2027-01-02
+
+Scope: every server function and its access check, what each tool accepts from students, the
+workflows, staging seen from outside, the live server (ports, SSH, updates, files compared
+with the repository). Fixed in the same change, except where noted.
+
+| Severity | Finding |
+|---|---|
+| Medium | A script that sent heavy work and disconnected got past the limit of four computations at once; one student could also take all four places |
+| Medium | The size of a student's saved work had no limit, and all of it is read at each visit |
+| Medium | "Remove from class" left an account in no class: nobody could find, export or delete it any more. The button is gone; *Supprimer* deletes the account |
+| Low | The release workflow pasted the tag name into a shell command |
+| Low | Nothing updated Caddy, the only program exposed to the internet. Now a monthly step of the runbook (Routine operations); **to do before the release** |
+
+Nothing found in: access checks, sessions, passwords, SQL, scripts in pages, files served.
 
 ## Review of 2026-12-23
 

@@ -1,7 +1,7 @@
 //! Tool access per class, per-class tool settings and activity records.
 
 use crate::classes::managed_class;
-use crate::error::{ServiceError, ServiceResult};
+use crate::error::{ServiceError, ServiceResult, invalid};
 use crate::state::AppState;
 use jt_core::permissions::can_use_tool;
 use jt_core::{ActivityRecord, ClassId, NewActivity, Role, ToolId, User};
@@ -10,6 +10,10 @@ use jt_db::{activity, audit, tools, users};
 /// Most records a user may save in one tool per hour: far above real use, and low enough
 /// that a script cannot fill the server's disk.
 pub const MAX_RECORDS_PER_HOUR: i64 = 300;
+
+/// Most bytes a user may keep in one tool. A year of hard work takes one or two MB; all of
+/// it is read at each visit, so it must stay small.
+pub const MAX_STORED_BYTES: i64 = 20_000_000;
 
 /// Tool ids the user may open. For a teacher this is `None`, meaning "every tool".
 pub async fn enabled_tools(state: &AppState, user: &User) -> ServiceResult<Option<Vec<ToolId>>> {
@@ -71,7 +75,25 @@ pub async fn set_class_tool(
     Ok(())
 }
 
-/// Saves an activity record for `user` in `tool`, after checking access.
+/// Fails unless `user` may save one more record in `tool`: access, number of records in the
+/// last hour, room taken.
+pub async fn check_quota(
+    state: &AppState,
+    user: &User,
+    tool: &ToolId,
+    now: i64,
+) -> ServiceResult<()> {
+    require_tool_access(state, user, tool).await?;
+    if activity::count_since(&state.db, user.id, tool, now - 3600).await? >= MAX_RECORDS_PER_HOUR {
+        return Err(ServiceError::TooManyAttempts);
+    }
+    if activity::stored_bytes(&state.db, user.id, tool).await? >= MAX_STORED_BYTES {
+        return invalid("storage_full");
+    }
+    Ok(())
+}
+
+/// Saves an activity record for `user` in `tool`, after [`check_quota`].
 pub async fn record_activity(
     state: &AppState,
     user: &User,
@@ -79,10 +101,7 @@ pub async fn record_activity(
     activity: &NewActivity,
     now: i64,
 ) -> ServiceResult<i64> {
-    require_tool_access(state, user, tool).await?;
-    if activity::count_since(&state.db, user.id, tool, now - 3600).await? >= MAX_RECORDS_PER_HOUR {
-        return Err(ServiceError::TooManyAttempts);
-    }
+    check_quota(state, user, tool, now).await?;
     Ok(activity::insert(&state.db, user.id, tool, activity, now).await?)
 }
 

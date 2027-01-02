@@ -313,13 +313,6 @@ impl Layout {
         self.keys.iter().position(|k| k.kind == KeyKind::AltGr)
     }
 
-    /// The finger of the last key press of `ch` (the one that actually types it).
-    pub fn finger_for(&self, ch: char) -> Option<Finger> {
-        let strokes = self.strokes(ch)?;
-        let last = strokes.last()?;
-        Some(self.keys[last.key].finger)
-    }
-
     /// Index of the key whose main character is `ch` (used for per-key statistics).
     pub fn key_of(&self, ch: char) -> Option<usize> {
         self.strokes(ch)?.last().map(|s| s.key)
@@ -368,10 +361,11 @@ mod tests {
     #[test]
     fn fingers_and_shift_side() {
         let l = &BELGIAN_AZERTY;
-        assert_eq!(l.finger_for('f'), Some(Finger::LeftIndex));
-        assert_eq!(l.finger_for('j'), Some(Finger::RightIndex));
-        assert_eq!(l.finger_for('m'), Some(Finger::RightPinky));
-        assert_eq!(l.finger_for(' '), Some(Finger::Thumb));
+        let finger = |c| l.key_of(c).map(|k| l.keys[k].finger);
+        assert_eq!(finger('f'), Some(Finger::LeftIndex));
+        assert_eq!(finger('j'), Some(Finger::RightIndex));
+        assert_eq!(finger('m'), Some(Finger::RightPinky));
+        assert_eq!(finger(' '), Some(Finger::Thumb));
         // A (left hand) is typed with the RIGHT Shift.
         let a = l.strokes('A').expect("A")[0];
         let shift = l.shift_key_for(&a).expect("shift");

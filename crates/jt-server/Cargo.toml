@@ -12,7 +12,6 @@ publish.workspace = true
 jt-core = { workspace = true }
 jt-db = { workspace = true }
 jt-services = { workspace = true }
-jt-tool-api = { workspace = true, features = ["ssr"] }
 jt-app = { workspace = true, features = ["ssr"] }
 leptos = { workspace = true, features = ["ssr"] }
 leptos_axum = { workspace = true }

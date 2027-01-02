@@ -38,38 +38,11 @@ impl Lang {
             _ => None,
         }
     }
-
-    /// Finds the language in a raw `Cookie` header, falling back to the default.
-    pub fn from_cookie_header(header: Option<&str>) -> Self {
-        header
-            .into_iter()
-            .flat_map(|h| h.split(';'))
-            .filter_map(|pair| pair.trim().split_once('='))
-            .find(|(name, _)| *name == LANG_COOKIE)
-            .and_then(|(_, value)| Lang::from_code(value))
-            .unwrap_or_default()
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn reads_language_from_cookie_header() {
-        assert_eq!(
-            Lang::from_cookie_header(Some("a=1; jt_lang=en; b=2")),
-            Lang::En
-        );
-        assert_eq!(Lang::from_cookie_header(Some("jt_lang=fr")), Lang::Fr);
-    }
-
-    #[test]
-    fn defaults_to_french() {
-        assert_eq!(Lang::from_cookie_header(None), Lang::Fr);
-        assert_eq!(Lang::from_cookie_header(Some("jt_lang=de")), Lang::Fr);
-        assert_eq!(Lang::from_cookie_header(Some("other=en")), Lang::Fr);
-    }
 
     #[test]
     fn codes_round_trip() {

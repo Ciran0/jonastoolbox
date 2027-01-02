@@ -20,8 +20,9 @@ teacher statistics end to end before the big engines are written.
 ([Dactylo](tools/typing.md): 30 lessons; [working memory](tools/memory.md): 8 games;
 [GDScript](tools/gdscript.md): 16 lessons, 35 exercises; [circuits](tools/circuits.md):
 24 levels and a sandbox; [anatomy of a computer](tools/computer.md): 32 exercises;
-[HTML and CSS](tools/css.md): 16 lessons, 26 exercises and 18 battles). Staging and dev run on the server; **production is not deployed yet**
-and no real student has used the app, so no phase has met its "done when" in class.
+[HTML and CSS](tools/css.md): 16 lessons, 26 exercises and 18 battles). Staging and dev run
+on the server; **production is not deployed yet** and no real student has used the app, so no
+phase has met its "done when" in class.
 
 ## Next steps
 
@@ -31,7 +32,8 @@ and no real student has used the app, so no phase has met its "done when" in cla
 2. **Pilot with one class** and one tool (Dactylo is the simplest), then fix what the lesson
    shows before building more.
 3. **Automated end-to-end tests** of the main journeys (`e2e/` is empty).
-4. **End of school year**: delete or export a whole class at once.
+4. **End of school year**: delete or export a whole class at once; move a student to another
+   class with their progress; correct a name.
 5. Progress over time (charts) for the teacher; assigning a lesson to a class.
 6. More content and tools, chosen from what the pilot shows.
 

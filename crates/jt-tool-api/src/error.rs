@@ -137,6 +137,15 @@ fn invalid_message(code: &str, lang: Lang) -> String {
         ),
         "invalid_name" => ("Nom invalide.", "Invalid name."),
         "unknown_tool" => ("Outil inconnu.", "Unknown tool."),
+        "code_too_long" => ("Ce code est trop long.", "This code is too long."),
+        "still_busy" => (
+            "Ton envoi précédent est encore en cours de correction.",
+            "Your previous submission is still being checked.",
+        ),
+        "storage_full" => (
+            "Tu as enregistré trop de travail dans cet outil. Préviens ton professeur.",
+            "You have saved too much work in this tool. Tell your teacher.",
+        ),
         "already_exists" => ("Cela existe déjà.", "This already exists."),
         _ => ("Données invalides.", "Invalid data."),
     };
