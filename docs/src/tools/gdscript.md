@@ -127,7 +127,7 @@ limit, the program stops with a clear message ("is there a loop that never ends?
 
 A new operation whose cost depends on the size of its values must charge it to `meter` first
 (see `builtins::spend`); add a case to `engine/tests/hostile.rs`. On the server, programs run
-on their own thread, at most four at once (`jt_tool_api::server::run_heavy`).
+on their own thread, at most four at once and one per student (`jt_tool_api::server::run_heavy`).
 
 **Errors** carry a line and a beginner-friendly message in French or English, e.g.
 *Ligne 3 : « enrgy » n'est pas déclaré. Voulais-tu dire « energy » ?*

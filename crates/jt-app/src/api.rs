@@ -252,14 +252,6 @@ pub async fn my_tools(lang: Lang) -> Result<Vec<ToolTile>, AppError> {
         .collect())
 }
 
-/// Succeeds if the signed-in user may open the tool.
-#[server]
-pub async fn check_tool_access(tool: String) -> Result<(), AppError> {
-    ssr::known_tool(&tool)?;
-    jt_tool_api::server::require_tool_access(&tool).await?;
-    Ok(())
-}
-
 // ---------------------------------------------------------------------------------------
 // Teacher
 // ---------------------------------------------------------------------------------------
@@ -401,20 +393,6 @@ pub async fn set_student_active(student: UserId, active: bool) -> Result<(), App
         &teacher,
         student,
         active,
-        jt_services::now_unix(),
-    )
-    .await?)
-}
-
-/// Removes a student from a class.
-#[server]
-pub async fn remove_student(class: ClassId, student: UserId) -> Result<(), AppError> {
-    let teacher = jt_tool_api::server::require_teacher().await?;
-    Ok(jt_services::students::remove_from_class(
-        &jt_tool_api::server::state()?,
-        &teacher,
-        class,
-        student,
         jt_services::now_unix(),
     )
     .await?)

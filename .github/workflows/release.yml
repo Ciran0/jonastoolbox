@@ -22,13 +22,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Re-tag the staging image
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
-          src=ghcr.io/ciran0/jonastoolbox:main-${{ github.sha }}
+          src="ghcr.io/ciran0/jonastoolbox:main-$GITHUB_SHA"
           if ! docker buildx imagetools inspect "$src" >/dev/null 2>&1; then
-            echo "::error::No staging image for ${{ github.sha }}. Tag a commit of main that was deployed to staging."
+            echo "::error::No staging image for $GITHUB_SHA. Tag a commit of main that was deployed to staging."
             exit 1
           fi
-          docker buildx imagetools create -t ghcr.io/ciran0/jonastoolbox:${{ github.ref_name }} -t ghcr.io/ciran0/jonastoolbox:latest "$src"
+          docker buildx imagetools create -t "ghcr.io/ciran0/jonastoolbox:$TAG" -t ghcr.io/ciran0/jonastoolbox:latest "$src"
 
   deploy:
     needs: promote

@@ -44,6 +44,19 @@ pub async fn count_since(db: &Db, user: UserId, tool: &ToolId, since: i64) -> Db
     .try_get("n")?)
 }
 
+/// Size of everything a user saved in `tool`.
+pub async fn stored_bytes(db: &Db, user: UserId, tool: &ToolId) -> DbResult<i64> {
+    Ok(sqlx::query(
+        "SELECT COALESCE(SUM(octet_length(payload)), 0) AS n FROM activity_records
+         WHERE user_id = ? AND tool_id = ?",
+    )
+    .bind(user.0)
+    .bind(tool.as_str())
+    .fetch_one(db.pool())
+    .await?
+    .try_get("n")?)
+}
+
 /// All records of `tool` for the given users, oldest first.
 pub async fn for_users(db: &Db, users: &[UserId], tool: &ToolId) -> DbResult<Vec<ActivityRecord>> {
     if users.is_empty() {
@@ -123,6 +136,10 @@ mod tests {
 
         assert_eq!(count_since(&db, a, &tool, 9).await.expect("q"), 1);
         assert_eq!(count_since(&db, a, &tool, 10).await.expect("q"), 0);
+
+        let size = rec.payload.to_string().len() as i64;
+        assert_eq!(stored_bytes(&db, a, &tool).await.expect("q"), size);
+        assert_eq!(stored_bytes(&db, UserId(999), &tool).await.expect("q"), 0);
 
         let found = for_users(&db, &[a], &tool).await.expect("q");
         assert_eq!(found.len(), 1);

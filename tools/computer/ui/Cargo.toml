@@ -9,7 +9,6 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-jt-core = { workspace = true }
 jt-tool-api = { workspace = true }
 jt-computer-engine = { workspace = true }
 leptos = { workspace = true }

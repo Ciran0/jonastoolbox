@@ -23,6 +23,7 @@ browser test runner). `Cargo.lock` pins exact versions; Dependabot proposes upda
 | i18n | Typed translation structs in Rust (`jt-app/src/i18n`) | One struct field per message; the French and English values are `const`s, so a missing translation is a compile error. No macros, no runtime files. French default, English via a switch stored in a cookie | leptos_i18n (more machinery than needed for two languages), fluent-rs |
 | Time | **time** crate | Well-maintained, serde support | chrono |
 | Login cards | Print-optimized HTML page (`@media print`) | No extra dependency; the browser prints or saves as PDF | Typst as a library (heavier; possible later for richer reports) |
+| Layout of students' pages (HTML and CSS tool) | **taffy** | Flex, grid and blocks computed in Rust, the same in the browser and on the server ([ADR 0008](adr/0008-css-renderer.md)) | Headless Chromium on the server |
 | Charts (teacher stats) | Hand-written SVG components | No JS dependency, small | charming / plotters (evaluate later) |
 
 ## Quality and tooling

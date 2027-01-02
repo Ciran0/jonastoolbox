@@ -247,6 +247,18 @@ root) uploads off-site.
 | Reset dev | `docker compose --env-file tags.env stop app-dev && sudo rm data/dev/* && docker compose --env-file tags.env up -d app-dev` |
 | Server state | `hcloud server describe jonastoolbox` (admin PC) |
 
+### Once a month: update Caddy
+
+Ubuntu updates itself and every release brings a fresh app, but nothing updates Caddy, the
+program that faces the internet. The sites are down for a few seconds:
+
+```sh
+cd /srv/jonastoolbox
+sudo docker compose --env-file tags.env pull caddy
+sudo docker compose --env-file tags.env up -d caddy
+curl -fsS https://staging.jonastoolbox.be/health
+```
+
 ## Restore test (every term)
 
 Checks the latest off-site backup without copying real data to staging. Only counts are shown.

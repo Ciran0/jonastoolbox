@@ -74,7 +74,7 @@ pub async fn submit_exercise(exercise: String, code: String) -> Result<Report, A
     if !user.is_teacher() && !settings.validated().lesson_open(lesson) {
         return Err(AppError::Forbidden);
     }
-    let (code, report) = jt_tool_api::server::run_heavy(move || {
+    let (code, report) = jt_tool_api::server::run_heavy(crate::TOOL_ID, move || {
         let report = jt_gdscript_engine::check_exercise(ex, &code);
         (code, report)
     })

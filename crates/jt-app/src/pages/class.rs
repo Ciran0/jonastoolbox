@@ -2,8 +2,8 @@
 
 use crate::api::{
     ClassDetail, Credentials, ProgressGrid, add_students, class_progress, delete_student,
-    get_class_detail, remove_student, rename_class, reset_student_password, set_class_archived,
-    set_student_active, set_tool_access,
+    get_class_detail, rename_class, reset_student_password, set_class_archived, set_student_active,
+    set_tool_access,
 };
 use crate::browser;
 use crate::components::cards::CredentialCards;
@@ -19,7 +19,6 @@ use leptos_router::hooks::use_params_map;
 enum StudentOp {
     Reset(UserId),
     SetActive(UserId, bool),
-    Remove(UserId),
     Delete(UserId),
 }
 
@@ -212,10 +211,6 @@ fn StudentsSection(ctx: Ctx, detail: ClassDetail) -> impl IntoView {
                     .await
                     .map(|c| ctx.cards.set(vec![c])),
                 StudentOp::SetActive(s, a) => set_student_active(s, a).await,
-                StudentOp::Remove(s) => match ctx.id() {
-                    Ok(id) => remove_student(id, s).await,
-                    Err(e) => Err(e),
-                },
                 StudentOp::Delete(s) => delete_student(s).await,
             };
             ctx.done(r);
@@ -243,7 +238,6 @@ fn StudentsSection(ctx: Ctx, detail: ClassDetail) -> impl IntoView {
                         {if active { t.deactivate } else { t.activate }}
                     </button>
                     <a class="link-button" href=format!("/export/student/{}", id.0) rel="external" download>{t.export}</a>
-                    <button class="link-button" on:click=move |_| ask(t.confirm_remove, StudentOp::Remove(id))>{t.remove_from_class}</button>
                     <button class="link-button danger" on:click=move |_| ask(t.confirm_delete, StudentOp::Delete(id))>{t.delete}</button>
                 </td>
             </tr>

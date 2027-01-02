@@ -59,7 +59,6 @@ async fn class_management_is_owner_only() {
         refused(tools::class_records(s, actor, w.class_a, &tool("typing")).await);
         refused(tools::class_settings(s, actor, w.class_a, &tool("typing")).await);
         refused(tools::set_class_settings(s, actor, w.class_a, &tool("typing"), "{}", NOW).await);
-        refused(students::remove_from_class(s, actor, w.class_a, w.student.id, NOW).await);
     }
 
     // Students cannot use the teacher area at all.
@@ -76,7 +75,6 @@ async fn student_management_is_limited_to_own_students() {
     for actor in [&w.other_teacher, &w.student, &w.outsider] {
         refused(students::reset_password(s, actor, target, NOW).await);
         refused(students::set_active(s, actor, target, false, NOW).await);
-        refused(students::rename(s, actor, target, "X Y", NOW).await);
         refused(students::export_student(s, actor, target, NOW).await);
         refused(students::delete_student(s, actor, target, NOW).await);
     }
@@ -84,9 +82,6 @@ async fn student_management_is_limited_to_own_students() {
     refused(students::reset_password(s, &w.teacher, w.other_teacher.id, NOW).await);
 
     // The owner can.
-    students::rename(s, &w.teacher, target, "Léa Durand", NOW)
-        .await
-        .unwrap();
     students::export_student(s, &w.teacher, target, NOW)
         .await
         .unwrap();
@@ -212,4 +207,31 @@ async fn a_script_cannot_fill_the_disk_with_records() {
     }
     assert_eq!(save(NOW).await.unwrap_err(), ServiceError::TooManyAttempts);
     save(NOW + 3601).await.unwrap();
+}
+
+#[tokio::test]
+async fn saved_work_has_a_maximum_size() {
+    let w = world().await;
+    let s = &w.state;
+    let typing = tool("typing");
+    let big = NewActivity {
+        payload: serde_json::json!({ "v": 1, "text": "é".repeat(2_000_000) }),
+        ..activity()
+    };
+    for _ in 0..5 {
+        tools::record_activity(s, &w.student, &typing, &big, NOW)
+            .await
+            .unwrap();
+    }
+    // Later too: this limit is not per hour.
+    let later = NOW + 100_000;
+    assert_eq!(
+        tools::record_activity(s, &w.student, &typing, &activity(), later)
+            .await
+            .unwrap_err(),
+        ServiceError::Invalid("storage_full".into())
+    );
+    // What is saved stays readable.
+    let kept = tools::my_records(s, &w.student, &typing).await.unwrap();
+    assert_eq!(kept.len(), 5);
 }

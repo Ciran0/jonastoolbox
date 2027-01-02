@@ -36,12 +36,14 @@ static DUMMY_HASH: tokio::sync::OnceCell<String> = tokio::sync::OnceCell::const_
 
 /// Hashes a password with Argon2id (OWASP default parameters). Runs on a blocking thread.
 pub async fn hash_password(password: &str) -> ServiceResult<String> {
-    let _permit = HASHING
+    let place = HASHING
         .acquire()
         .await
         .map_err(|_| ServiceError::Internal)?;
     let password = password.to_owned();
     tokio::task::spawn_blocking(move || {
+        // Given back when the work ends, even if the browser disconnects.
+        let _place = place;
         let salt = SaltString::generate(&mut OsRng);
         Argon2::default()
             .hash_password(password.as_bytes(), &salt)
@@ -57,11 +59,12 @@ pub async fn hash_password(password: &str) -> ServiceResult<String> {
 
 /// Checks a password against a stored hash. Runs on a blocking thread.
 pub async fn verify_password(password: &str, hash: &str) -> bool {
-    let Ok(_permit) = HASHING.acquire().await else {
+    let Ok(place) = HASHING.acquire().await else {
         return false;
     };
     let (password, hash) = (password.to_owned(), hash.to_owned());
     tokio::task::spawn_blocking(move || {
+        let _place = place;
         PasswordHash::new(&hash)
             .map(|parsed| {
                 Argon2::default()

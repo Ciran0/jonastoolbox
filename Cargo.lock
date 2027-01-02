@@ -1356,7 +1356,6 @@ dependencies = [
  "jt-computer",
  "jt-core",
  "jt-css",
- "jt-db",
  "jt-example",
  "jt-gdscript",
  "jt-memory",
@@ -1368,9 +1367,7 @@ dependencies = [
  "leptos_meta",
  "leptos_router",
  "serde",
- "serde_json",
  "time",
- "tracing",
  "web-sys",
 ]
 
@@ -1379,7 +1376,6 @@ name = "jt-circuits"
 version = "0.1.0"
 dependencies = [
  "jt-circuits-engine",
- "jt-core",
  "jt-tool-api",
  "leptos",
  "serde",
@@ -1400,7 +1396,6 @@ name = "jt-computer"
 version = "0.1.0"
 dependencies = [
  "jt-computer-engine",
- "jt-core",
  "jt-tool-api",
  "leptos",
  "serde",
@@ -1431,7 +1426,6 @@ dependencies = [
 name = "jt-css"
 version = "0.1.0"
 dependencies = [
- "jt-core",
  "jt-css-engine",
  "jt-tool-api",
  "leptos",
@@ -1459,7 +1453,6 @@ dependencies = [
  "sqlx",
  "thiserror 2.0.24",
  "tokio",
- "tracing",
 ]
 
 [[package]]
@@ -1497,7 +1490,6 @@ dependencies = [
 name = "jt-gdscript"
 version = "0.1.0"
 dependencies = [
- "jt-core",
  "jt-gdscript-engine",
  "jt-tool-api",
  "leptos",
@@ -1518,7 +1510,6 @@ dependencies = [
 name = "jt-memory"
 version = "0.1.0"
 dependencies = [
- "jt-core",
  "jt-memory-engine",
  "jt-tool-api",
  "leptos",
@@ -1550,7 +1541,6 @@ dependencies = [
  "jt-core",
  "jt-db",
  "jt-services",
- "jt-tool-api",
  "leptos",
  "leptos_axum",
  "rand 0.8.8",
@@ -1587,7 +1577,6 @@ version = "0.1.0"
 dependencies = [
  "http",
  "jt-core",
- "jt-db",
  "jt-services",
  "leptos",
  "serde",
@@ -1602,7 +1591,6 @@ dependencies = [
 name = "jt-typing"
 version = "0.1.0"
 dependencies = [
- "jt-core",
  "jt-tool-api",
  "jt-typing-engine",
  "leptos",

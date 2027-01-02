@@ -174,42 +174,6 @@ pub async fn set_active(
     Ok(())
 }
 
-/// Changes a student's display name (shortened to first name + initial).
-pub async fn rename(
-    state: &AppState,
-    teacher: &User,
-    student: UserId,
-    name: &str,
-    now: i64,
-) -> ServiceResult<()> {
-    managed_student(state, teacher, student).await?;
-    let Some(display_name) = display_name_from_input(name) else {
-        return invalid("invalid_name");
-    };
-    Ok(users::set_display_name(&state.db, student, &display_name, now).await?)
-}
-
-/// Removes a student from one class (the account stays).
-pub async fn remove_from_class(
-    state: &AppState,
-    teacher: &User,
-    class: ClassId,
-    student: UserId,
-    now: i64,
-) -> ServiceResult<()> {
-    managed_class(state, teacher, class).await?;
-    classes::remove_member(&state.db, class, student).await?;
-    audit::record(
-        &state.db,
-        Some(teacher.id),
-        "student.removed_from_class",
-        &serde_json::json!({ "class": class.0, "student": student.0 }),
-        now,
-    )
-    .await?;
-    Ok(())
-}
-
 /// Deletes a student account and all their data (GDPR erasure).
 pub async fn delete_student(
     state: &AppState,

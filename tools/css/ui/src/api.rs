@@ -90,7 +90,7 @@ pub async fn submit_exercise(exercise: String, code: String) -> Result<Report, A
     let found = jt_css_engine::course::exercise(&exercise);
     allowed(&code, |s| found.is_some_and(|(l, _)| s.lesson_open(l))).await?;
     let (_, ex) = found.ok_or(AppError::NotFound)?;
-    let (code, report) = jt_tool_api::server::run_heavy(move || {
+    let (code, report) = jt_tool_api::server::run_heavy(crate::TOOL_ID, move || {
         let report = jt_css_engine::check::exercise(ex, &code);
         (code, report)
     })
@@ -111,7 +111,7 @@ pub async fn submit_exercise(exercise: String, code: String) -> Result<Report, A
 pub async fn submit_battle(battle: String, code: String) -> Result<Score, AppError> {
     allowed(&code, |s| s.battles).await?;
     let (_, b) = jt_css_engine::battles::battle(&battle).ok_or(AppError::NotFound)?;
-    let (code, score) = jt_tool_api::server::run_heavy(move || {
+    let (code, score) = jt_tool_api::server::run_heavy(crate::TOOL_ID, move || {
         let score = jt_css_engine::check::battle(b, &code);
         (code, score)
     })
