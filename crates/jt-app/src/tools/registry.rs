@@ -12,6 +12,7 @@ static TOOLS: &[&dyn Tool] = &[
     &jt_gdscript::GdscriptTool,
     &jt_circuits::CircuitsTool,
     &jt_computer::ComputerTool,
+    &jt_css::CssTool,
     // @new-tool-registry (keep this marker: `cargo xtask new-tool` inserts above it)
 ];
 

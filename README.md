@@ -17,6 +17,7 @@ not open yet. See the [roadmap](docs/src/roadmap.md) for what comes next.
 | Interactive GDScript tutorial | Learn GDScript From Zero | [docs/src/tools/gdscript.md](docs/src/tools/gdscript.md) |
 | Logic circuit simulator | Turing Complete (the genre, not its content) | [docs/src/tools/circuits.md](docs/src/tools/circuits.md) |
 | Anatomy of a computer and of Windows | — | [docs/src/tools/computer.md](docs/src/tools/computer.md) |
+| HTML and CSS, with drawings to copy | — | [docs/src/tools/css.md](docs/src/tools/css.md) |
 
 ## Stack in one paragraph
 

@@ -19,7 +19,7 @@ do what). The UI gets a thin layer of end-to-end tests on critical flows.
 | Unit | `jt-core` rules, engine functions | `#[cfg(test)] mod tests` next to the code |
 | Property | Engine invariants (typing, memory, circuits) | proptest |
 | Course content | Every lesson, exercise and level can be solved: reference solutions pass, starting code does not | engine tests |
-| Hostile input | Student programs that try to exhaust time, memory or stack | `tools/gdscript/engine/tests/hostile.rs` |
+| Hostile input | Student programs that try to exhaust time, memory or stack | `tests/hostile.rs` of the `gdscript` and `css` engines |
 | Database | Every query, against a fresh in-memory SQLite; migrations apply cleanly | tests in each `jt-db` module |
 | Services | Login, sessions, throttling, accounts | `crates/jt-services/tests/auth_flow.rs` |
 | Permission matrix | Service function × kind of user: expected allow/deny. **Add a row for each new function** | `crates/jt-services/tests/permissions.rs` |

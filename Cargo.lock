@@ -1355,6 +1355,7 @@ dependencies = [
  "jt-circuits",
  "jt-computer",
  "jt-core",
+ "jt-css",
  "jt-db",
  "jt-example",
  "jt-gdscript",
@@ -1424,6 +1425,29 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.24",
+]
+
+[[package]]
+name = "jt-css"
+version = "0.1.0"
+dependencies = [
+ "jt-core",
+ "jt-css-engine",
+ "jt-tool-api",
+ "leptos",
+ "serde",
+ "serde_json",
+ "tracing",
+ "web-sys",
+]
+
+[[package]]
+name = "jt-css-engine"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "serde",
+ "taffy",
 ]
 
 [[package]]
@@ -3112,6 +3136,18 @@ dependencies = [
  "throw_error",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "taffy"
+version = "0.17.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "53d148f24fdaab91dc43a46c92c0f7e5723ed36d5a6b1f3c7bda93203420a574"
+dependencies = [
+ "rustc-hash",
+ "serde",
+ "slotmap",
+ "smallvec",
 ]
 
 [[package]]

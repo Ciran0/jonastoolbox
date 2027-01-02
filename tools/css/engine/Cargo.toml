@@ -1,0 +1,20 @@
+[package]
+name = "jt-css-engine"
+description = "Engine of the HTML and CSS tool: an HTML and CSS reader, a small renderer for shapes, the course and the battles. Pure logic, no UI, no database."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+# Places and sizes of the boxes (ADR 0008).
+taffy = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[lints]
+workspace = true

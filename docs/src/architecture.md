@@ -72,6 +72,7 @@ jonastoolbox/
 │   ├── gdscript/{engine,ui}
 │   ├── circuits/{engine,ui}
 │   ├── computer/{engine,ui}
+│   ├── css/{engine,ui}
 │   └── example/{engine,ui}    # small quiz, copied by `cargo xtask new-tool`
 ├── migrations/                # SQL migrations, embedded in the binary, run at startup
 ├── xtask/                     # `cargo xtask new-tool <name>` and other dev automation

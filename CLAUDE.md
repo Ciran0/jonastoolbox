@@ -13,7 +13,7 @@ a secondary school teacher. Read `docs/src/architecture.md` before structural ch
   `require_tool_access`). Never rely on hiding UI.
 - Never trust scores sent by the browser: validate, re-check with the engine where it matters.
 - Anything a student submits needs a bounded size, time and memory on the server (GDScript:
-  `engine/src/meter.rs`; heavy work: `jt_tool_api::server::run_heavy`).
+  `engine/src/meter.rs`; HTML/CSS: limits in each module of its engine; heavy work: `jt_tool_api::server::run_heavy`).
 - Colours only through the custom properties at the top of `style/main.css`.
 - Leptos hydration: create `Resource`s only at the top level of page components (never in
   `Suspense`/`Transition` children or closures); pages never redirect — the server page guard
